@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 60rem; padding: 1rem; line-height: 1.4; }
+[hidden] { display: none !important; }
+label { display: block; margin-top: .75rem; }
+input { box-sizing: border-box; width: 100%; padding: .4rem; font: inherit; }
+button { margin-top: .5rem; padding: .5rem 1rem; font: inherit; }
+button[aria-pressed="true"] { font-weight: bold; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.row input { flex: 1; min-width: 12rem; }
+code { overflow-wrap: anywhere; }
+#preview { width: 16rem; margin-top: .5rem; transform: scaleX(-1); }
+#speakers { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .75rem; margin-top: .75rem; }
+figure { margin: 0; }
+canvas { width: 100%; background: #000; }
+.off { display: none; }
+.no-video .off { display: inline; }
+meter { width: 6rem; }
+#log { padding-left: 1rem; }
+.error { color: #c00; font-weight: bold; }
+@media (prefers-color-scheme: dark) { .error { color: #ff7b7b; } }
+footer { margin-top: 2rem; font-size: .85rem; }

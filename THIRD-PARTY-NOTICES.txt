@@ -1,0 +1,315 @@
+Страница собрана с этими библиотеками (имя, версия, лицензия, репозиторий с авторами):
+
+@chainsafe/is-ip 2.1.0: MIT, git+https://github.com/ChainSafe/is-ip.git
+@chainsafe/netmask 2.0.0: MIT, репозиторий не назван
+@libp2p/crypto 5.2.1: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/interface 3.4.0: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/logger 6.2.17: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/multistream-select 7.0.34: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/noise 17.0.9: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/peer-collections 7.0.34: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/peer-id 6.0.19: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/peer-record 9.0.20: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/peer-store 12.0.34: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/utils 7.4.7: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@libp2p/webrtc 7.0.5: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+@multiformats/dns 1.0.15: Apache-2.0 OR MIT, git+https://github.com/multiformats/js-dns.git
+@multiformats/multiaddr 13.0.3: Apache-2.0 OR MIT, git+https://github.com/multiformats/js-multiaddr.git
+@multiformats/multiaddr-matcher 3.0.2: Apache-2.0 OR MIT, git+https://github.com/multiformats/js-multiaddr-matcher.git
+@noble/ciphers 2.4.0: MIT, git+https://github.com/paulmillr/noble-ciphers.git
+@noble/curves 2.4.0: MIT, git+https://github.com/paulmillr/noble-curves.git
+@noble/hashes 2.4.0: MIT, git+https://github.com/paulmillr/noble-hashes.git
+@sindresorhus/fnv1a 4.0.0: MIT, sindresorhus/fnv1a
+abort-error 1.0.2: Apache-2.0 OR MIT, git+https://github.com/achingbrain/abort-error.git
+any-signal 4.2.0: Apache-2.0 OR MIT, git+https://github.com/jacobheun/any-signal.git
+cborg 7.0.0: Apache-2.0, git@github.com:rvagg/cborg.git
+datastore-core 12.0.1: Apache-2.0 OR MIT, git+https://github.com/ipfs/js-stores.git
+delay 7.0.0: MIT, sindresorhus/delay
+eventemitter3 5.0.4: MIT, git://github.com/primus/eventemitter3.git
+hashlru 2.3.0: MIT, git://github.com/dominictarr/hashlru.git
+interface-datastore 10.0.1: Apache-2.0 OR MIT, git+https://github.com/ipfs/js-stores.git
+interface-store 8.0.0: Apache-2.0 OR MIT, git+https://github.com/ipfs/js-stores.git
+is-loopback-addr 2.1.0: MIT, git+https://github.com/vasco-santos/is-loopback-addr.git
+is-network-error 1.3.2: MIT, sindresorhus/is-network-error
+it-all 3.0.11: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-drain 3.0.12: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-filter 3.1.6: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-length-prefixed 11.0.1: Apache-2.0 OR MIT, git+https://github.com/alanshaw/it-length-prefixed.git
+it-merge 3.0.15: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-parallel 3.0.16: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-peekable 3.0.10: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-pipe 3.0.1: Apache-2.0 OR MIT, git+https://github.com/alanshaw/it-pipe.git
+it-pushable 3.2.4: Apache-2.0 OR MIT, git+https://github.com/alanshaw/it-pushable.git
+it-queue 1.1.4: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-queueless-pushable 2.0.5: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-sort 3.0.11: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+it-take 3.0.11: Apache-2.0 OR MIT, git+https://github.com/achingbrain/it.git
+libp2p 3.5.3: Apache-2.0 OR MIT, git+https://github.com/libp2p/js-libp2p.git
+main-event 1.0.5: Apache-2.0 OR MIT, git+https://github.com/achingbrain/main-event.git
+mortice 3.3.1: Apache-2.0 OR MIT, git+https://github.com/achingbrain/mortice.git
+ms 4.0.0-nightly.202508271359: MIT, git+https://github.com/vercel/ms.git
+multiformats 14.0.8: Apache-2.0 OR MIT, git+https://github.com/multiformats/js-multiformats.git
+p-defer 4.0.1: MIT, sindresorhus/p-defer
+p-event 8.0.2: MIT, sindresorhus/p-event
+p-queue 9.3.5: MIT, sindresorhus/p-queue
+p-timeout 7.0.2: MIT, sindresorhus/p-timeout
+p-retry 9.0.0: MIT, sindresorhus/p-retry
+p-timeout 8.1.0: MIT, sindresorhus/p-timeout
+progress-events 1.1.0: Apache-2.0 OR MIT, git+https://github.com/achingbrain/progress-events.git
+protons-runtime 7.1.2: Apache-2.0 OR MIT, git+https://github.com/ipfs/protons.git
+race-event 1.6.1: Apache-2.0 OR MIT, git+https://github.com/achingbrain/race-event.git
+race-signal 2.0.2: Apache-2.0 OR MIT, git+https://github.com/achingbrain/race-signal.git
+random-int 3.1.0: MIT, sindresorhus/random-int
+uint8-varint 3.0.0: Apache-2.0 OR MIT, git+https://github.com/achingbrain/uint8-varint.git
+uint8arraylist 3.0.2: Apache-2.0 OR MIT, git+https://github.com/achingbrain/uint8arraylist.git
+uint8arrays 6.1.1: Apache-2.0 OR MIT, git+https://github.com/achingbrain/uint8arrays.git
+unlimited-timeout 0.1.0: MIT, sindresorhus/unlimited-timeout
+weald 1.1.3: Apache-2.0 OR MIT, git+https://github.com/achingbrain/weald.git
+
+========================================================================
+Текст из пакетов: @chainsafe/is-ip
+
+Copyright © 2022 ChainSafe Systems
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: @chainsafe/netmask
+
+Copyright (c) 2023 Chainsafe Systems Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: @libp2p/crypto, @libp2p/interface, @libp2p/logger, @libp2p/multistream-select, @libp2p/noise, @libp2p/peer-collections, @libp2p/peer-id, @libp2p/peer-record, @libp2p/peer-store, @libp2p/utils, @libp2p/webrtc, @multiformats/dns, @multiformats/multiaddr, @multiformats/multiaddr-matcher, abort-error, any-signal, datastore-core, interface-datastore, interface-store, it-all, it-drain, it-filter, it-length-prefixed, it-merge, it-parallel, it-peekable, it-pushable, it-queue, it-queueless-pushable, it-sort, it-take, libp2p, main-event, mortice, progress-events, protons-runtime, race-event, race-signal, uint8-varint, uint8arraylist, uint8arrays, weald
+
+The MIT License (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: @noble/ciphers
+
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+Copyright (c) 2016 Thomas Pornin <pornin@bolet.org>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: @noble/curves, @noble/hashes
+
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: @sindresorhus/fnv1a, delay, is-network-error, p-defer, p-event, p-queue, p-timeout, p-retry, random-int, unlimited-timeout
+
+MIT License
+
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: cborg
+
+Copyright 2020 Rod Vagg
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+========================================================================
+Текст из пакетов: eventemitter3
+
+The MIT License (MIT)
+
+Copyright (c) 2014 Arnout Kazemier
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+Текст из пакетов: hashlru
+
+Copyright (c) 2016 'Dominic Tarr'
+
+Permission is hereby granted, free of charge, 
+to any person obtaining a copy of this software and 
+associated documentation files (the "Software"), to 
+deal in the Software without restriction, including 
+without limitation the rights to use, copy, modify, 
+merge, publish, distribute, sublicense, and/or sell 
+copies of the Software, and to permit persons to whom 
+the Software is furnished to do so, 
+subject to the following conditions:
+
+The above copyright notice and this permission notice 
+shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES 
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. 
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR 
+ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, 
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE 
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+Текст из пакетов: is-loopback-addr
+
+MIT License
+
+Copyright (c) 2020 Vasco Santos
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+Текст из пакетов: it-pipe, multiformats
+
+This project is dual licensed under MIT and Apache-2.0.
+
+MIT: https://www.opensource.org/licenses/mit
+Apache-2.0: https://www.apache.org/licenses/license-2.0
+
+========================================================================
+Текст из пакетов: ms
+
+The MIT License (MIT)
+
+Copyright (c) 2025 Vercel, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

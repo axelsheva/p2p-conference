@@ -1,0 +1,20 @@
+{
+  "name": "p2p-conference",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/protocol.test.js test/build.test.js",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.js"
+  },
+  "dependencies": {
+    "@libp2p/webrtc": "7.0.5",
+    "@multiformats/multiaddr": "13.0.3",
+    "libp2p": "3.5.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.65.2"
+  }
+}

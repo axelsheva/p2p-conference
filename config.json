@@ -1,0 +1,3 @@
+{
+  "entryNode": "/ip4/<IP входного Узла>/udp/4001/webrtc-direct/certhash/<certhash>/p2p/<NodeId>"
+}

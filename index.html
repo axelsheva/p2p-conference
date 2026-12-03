@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конференция p2p</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <h1>Конференция p2p</h1>
+  <p>Конференция публичная: её смотрит любой, у кого есть ссылка. Сквозного шифрования нет: Хост конференции видит видео и звук.</p>
+  <noscript><p>Для страницы нужен JavaScript.</p></noscript>
+
+  <section id="create" hidden>
+    <label for="manual">Адрес Хоста конференции (необязательно: без него страница спросит входной Узел)</label>
+    <input id="manual" type="text" autocomplete="off" spellcheck="false" placeholder="/ip4/…/udp/4001/webrtc-direct/certhash/…/p2p/…">
+    <button id="create-button" type="button">Создать Конференцию</button>
+  </section>
+
+  <section id="room" hidden>
+    <p>Хост конференции: <code id="host"></code></p>
+    <div id="links" hidden>
+      <label for="viewer-link">Ссылка зрителя (смотреть и слушать)</label>
+      <div class="row"><input id="viewer-link" readonly><button type="button" data-copy="viewer-link">Копировать</button></div>
+      <label for="speaker-link">Ссылка спикера (с ней можно говорить и закончить Конференцию: давайте только Спикерам)</label>
+      <div class="row"><input id="speaker-link" readonly><button type="button" data-copy="speaker-link">Копировать</button></div>
+    </div>
+    <button id="join" type="button">Войти</button>
+    <div id="controls" class="row" hidden>
+      <button id="camera" type="button" aria-pressed="false">Включить камеру</button>
+      <button id="microphone" type="button" aria-pressed="false">Включить микрофон</button>
+    </div>
+    <button id="end" type="button" hidden>Закончить Конференцию</button>
+    <video id="preview" muted playsinline hidden aria-label="ваша камера"></video>
+    <div id="speakers"></div>
+  </section>
+
+  <ul id="log" role="log" aria-label="сообщения"></ul>
+</main>
+<footer><a href="THIRD-PARTY-NOTICES.txt">Лицензии сторонних библиотек</a></footer>
+</body>
+</html>
