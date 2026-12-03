@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { describe, test } from 'node:test'
 import {
   Deframer, FRAME_MAX, createMessage, endMessage, joinMessage, listMessage, makeLink, mediaMessage,
-  parseHostAddr, parseHosts, parseLink, parseMessage
+  parseHostAddr, parseHosts, parseLink, parseMessage,
+  NAME_MAX, CHAT_MAX, RateLimit, chatMessage, hideMessage, nameMessage
 } from '../src/protocol.js'
 
 const NODE = '12D3KooWPHQqjbg8F4Xf75kwZGRHNaojfR1KTTV5C1xYDnvUbdxk'
@@ -32,6 +33,28 @@ describe('сообщения браузера', () => {
       mediaMessage(0, true, 1_700_000_000_123, bytes('aabb')),
       bytes(`0000000d 04 00 01 ${time.toString('hex')} aabb`))
   })
+
+  test('экран — бит 0x02 флагов, ключевой кадр — бит 0x01', () => {
+    const flags = (key, screen) => mediaMessage(0, key, 0, bytes('aa'), screen)[6]
+    assert.deepEqual([flags(false, false), flags(true, false), flags(false, true), flags(true, true)], [0, 1, 2, 3])
+  })
+
+  test('имя, чат и скрыть идут типами 06, 07, 08', () => {
+    assert.deepEqual(nameMessage('Ян'), bytes(`00000005 06 d0afd0bd`))
+    assert.deepEqual(nameMessage(''), bytes('00000001 06'))
+    assert.deepEqual(chatMessage('hi'), bytes('00000003 07 6869'))
+    assert.deepEqual(hideMessage(258), bytes('00000005 08 00000102'))
+  })
+
+  test('имя обрезается до предела байтов по границе символа, чат сверх предела не строится', () => {
+    // 40 букв по 2 байта = 80 байтов: помещаются 32.
+    assert.equal(nameMessage('я'.repeat(40)).length, 4 + 1 + NAME_MAX)
+    assert.equal(nameMessage('a' + 'я'.repeat(40)).length, 4 + 1 + NAME_MAX - 1)
+    assert.equal(chatMessage('a'.repeat(CHAT_MAX)).length, 4 + 1 + CHAT_MAX)
+    assert.equal(chatMessage('a'.repeat(CHAT_MAX + 1)), null)
+    assert.equal(chatMessage('я'.repeat(CHAT_MAX / 2 + 1)), null)
+    assert.equal(chatMessage(''), null)
+  })
 })
 
 describe('сообщения Хоста', () => {
@@ -46,7 +69,26 @@ describe('сообщения Хоста', () => {
     time.writeDoubleBE(42)
     const media = body(`04 00000007 01 00 ${time.toString('hex')} cafe`)
     assert.deepEqual({ ...media, data: [...media.data] },
-      { type: 'media', number: 7, kind: 1, key: false, time: 42, data: [0xca, 0xfe] })
+      { type: 'media', number: 7, kind: 1, key: false, screen: false, time: 42, data: [0xca, 0xfe] })
+  })
+
+  test('ключевой кадр читается как flags & 1, экран как flags & 2', () => {
+    const time = '0000000000000000'
+    for (const [flags, key, screen] of [['00', false, false], ['01', true, false], ['02', false, true], ['03', true, true]]) {
+      const media = body(`04 00000007 00 ${flags} ${time} ca`)
+      assert.deepEqual([media.key, media.screen], [key, screen], flags)
+    }
+  })
+
+  test('участник, чат и скрыт разбираются в свои поля', () => {
+    assert.deepEqual(body('08 00000003 01 d0afd0bd'), { type: 'participant', number: 3, speaker: true, name: 'Ян' })
+    assert.deepEqual(body('08 00000004 00'), { type: 'participant', number: 4, speaker: false, name: '' })
+    assert.deepEqual(body('09 00000004 00 6869'), { type: 'chat', number: 4, speaker: false, text: 'hi' })
+    assert.deepEqual(body('0a 00000004'), { type: 'hidden', number: 4 })
+    for (const hex of ['08 0000', `08 00000001 00 ${'61'.repeat(NAME_MAX + 1)}`, '09 00000001 00',
+      `09 00000001 00 ${'61'.repeat(CHAT_MAX + 1)}`, '0a 0001']) {
+      assert.equal(body(hex), null, hex)
+    }
   })
 
   test('неизвестный тип и обрезанное тело пропускаются', () => {
@@ -86,6 +128,19 @@ describe('сборка сообщений из потока', () => {
     assert.deepEqual(new Deframer().push(length(FRAME_MAX)), [])
     assert.throws(() => new Deframer().push(length(FRAME_MAX + 1)), /длина/)
     assert.throws(() => new Deframer().push(length(0)), /длина/)
+  })
+})
+
+describe('предел частоты имени, чата и скрытия', () => {
+  test('пачка 5, затем одно сообщение в секунду', () => {
+    const limit = new RateLimit()
+    for (let i = 0; i < 5; i++) assert.equal(limit.take(1000), true, `сообщение ${i + 1}`)
+    assert.equal(limit.take(1000), false)
+    assert.equal(limit.take(1999), false)
+    assert.equal(limit.take(2000), true)
+    assert.equal(limit.take(2001), false)
+    for (let i = 0; i < 5; i++) assert.equal(limit.take(100_000), true, 'запас не больше 5')
+    assert.equal(limit.take(100_000), false)
   })
 })
 

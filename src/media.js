@@ -1,22 +1,42 @@
-// WebCodecs: захват камеры и микрофона Спикера, декодирование и показ чужих кусков.
+// WebCodecs: захват камеры, экрана и микрофона Спикера, декодирование и показ чужих кусков.
 import { AUDIO_MAX, KIND_AUDIO, KIND_VIDEO, VIDEO_MAX } from './protocol.js'
 
 // Хост даёт участнику видео только с ключевого кадра, поэтому он идёт раз в 2 с.
 const KEY_FRAME_MS = 2000
-const VIDEO_BITRATE = 2_500_000
+// Статичный экран не даёт новых кадров, поэтому он берётся по таймеру.
+const SCREEN_FRAME_MS = 100
 const AUDIO_BITRATE = 48_000
+// Качество отправки Спикера: длинная и короткая стороны кадра и битрейт.
+export const QUALITY = {
+  '720p': { long: 1280, short: 720, bitrate: 2_500_000 },
+  '360p': { long: 640, short: 360, bitrate: 600_000 }
+}
 
-// send(kind, key, captureMs, bytes); busy() — сеть не успевает, кадр пропускается.
-export async function startCamera (preview, send, busy, onError) {
-  const media = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
-  })
+// Размер кадра для кодера: вписан в качество без увеличения, стороны чётные.
+export function fit (width, height, { long, short }) {
+  const scale = Math.min(1, long / Math.max(width, height), short / Math.min(width, height))
+  const even = (v) => Math.max(2, Math.round(v * scale / 2) * 2)
+  return { width: even(width), height: even(height) }
+}
+
+// send(kind, key, captureMs, bytes, screen); busy() — сеть не успевает, кадр пропускается.
+// quality() читается на каждом кадре: смена качества не перезапускает захват.
+export const startCamera = async ({ deviceId, ...options }) => encodeVideo(await navigator.mediaDevices.getUserMedia({
+  video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }
+}), options)
+
+// Вызывается из обработчика нажатия: браузер спрашивает экран только по жесту пользователя.
+export const startScreen = async (options) =>
+  encodeVideo(await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }), { ...options, screen: true })
+
+async function encodeVideo (media, { preview, send, busy, quality, onError, screen = false }) {
   let stopped = false
   let lastKey = 0
   let size = ''
-  let encoder
+  let encoder, ticker
   const stop = () => {
     stopped = true
+    ticker?.terminate()
     media.getTracks().forEach((t) => t.stop())
     if (encoder && encoder.state !== 'closed') encoder.close()
     // Опоздавшая попытка не гасит камеру, которая уже показана вместо неё.
@@ -26,7 +46,8 @@ export async function startCamera (preview, send, busy, onError) {
     }
   }
   try {
-    media.getTracks()[0].onended = () => { stop(); onError(new Error('камера отключилась')) }
+    // Показ экрана кончают и кнопкой браузера: это не ошибка.
+    media.getTracks()[0].onended = () => { stop(); onError(screen ? null : new Error('камера отключилась')) }
     encoder = new VideoEncoder({
       output: (chunk) => {
         if (chunk.byteLength > VIDEO_MAX) {
@@ -35,7 +56,7 @@ export async function startCamera (preview, send, busy, onError) {
         }
         const data = new Uint8Array(chunk.byteLength)
         chunk.copyTo(data)
-        send(KIND_VIDEO, chunk.type === 'key', chunk.timestamp / 1000, data)
+        send(KIND_VIDEO, chunk.type === 'key', chunk.timestamp / 1000, data, screen)
       },
       error: (e) => { stop(); onError(e) }
     })
@@ -48,12 +69,14 @@ export async function startCamera (preview, send, busy, onError) {
   }
 
   const grab = () => {
-    const { videoWidth: width, videoHeight: height } = preview
-    if (!width) return
+    const { videoWidth, videoHeight } = preview
+    if (!videoWidth) return
+    const target = QUALITY[quality()]
+    const { width, height } = fit(videoWidth, videoHeight, target)
     if (size !== `${width}x${height}`) {
-      // Размер меняется при повороте телефона.
+      // Размер меняется при повороте телефона и смене качества. Кодер сам масштабирует кадр.
       size = `${width}x${height}`
-      encoder.configure({ codec: 'vp8', width, height, bitrate: VIDEO_BITRATE, framerate: 30, latencyMode: 'realtime' })
+      encoder.configure({ codec: 'vp8', width, height, bitrate: target.bitrate, framerate: 30, latencyMode: 'realtime' })
       lastKey = 0
     }
     if (encoder.encodeQueueSize > 2 || busy()) return
@@ -65,29 +88,37 @@ export async function startCamera (preview, send, busy, onError) {
     frame.close()
   }
   const tick = () => {
-    if (stopped) return
+    if (stopped) return false
     try {
       grab()
     } catch (e) {
       stop()
       onError(e)
-      return
+      return false
     }
-    schedule()
+    return true
+  }
+  if (screen) {
+    ticker = new Worker('tick.js')
+    ticker.onmessage = tick
+    ticker.postMessage(SCREEN_FRAME_MS)
+    return stop
   }
   // shortcut: requestVideoFrameCallback стоит в скрытой вкладке, видео Спикера тогда замирает;
   // MediaStreamTrackProcessor есть только в Chrome.
   const schedule = () => preview.requestVideoFrameCallback
-    ? preview.requestVideoFrameCallback(tick)
-    : setTimeout(tick, 33)
+    ? preview.requestVideoFrameCallback(() => tick() && schedule())
+    : setTimeout(() => tick() && schedule(), 33)
   schedule()
   return stop
 }
 
 const worklets = new WeakMap()
 
-export async function startMicrophone (context, send, onError) {
-  const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+export async function startMicrophone ({ context, deviceId, send, onError }) {
+  const media = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }
+  })
   let encoder, source, tap
   const stop = () => {
     media.getTracks().forEach((t) => t.stop())
@@ -141,7 +172,7 @@ export async function startMicrophone (context, send, onError) {
   return stop
 }
 
-// Один чужой Спикер: плитка с canvas и уровнем звука.
+// Медиа чужого Спикера в его плитке: canvas и уровень звука.
 export class RemoteSpeaker {
   #context
   #video
@@ -152,22 +183,19 @@ export class RemoteSpeaker {
   #chunks = 0
   #failed = false
   #onError
+  #own = []
 
-  constructor (context, number, onError) {
+  constructor (context, tile, number, onError) {
     this.#context = context
     // Об ошибке декодера сообщается один раз: чужие куски не должны забить журнал.
     this.#onError = (e) => {
       if (!this.#failed) onError(e)
       this.#failed = true
     }
-    this.element = document.createElement('figure')
-    this.element.className = 'speaker no-video'
-    this.element.dataset.speaker = number
+    this.element = tile
     this.canvas = document.createElement('canvas')
     this.canvas.width = 640
     this.canvas.height = 360
-    const caption = document.createElement('figcaption')
-    caption.textContent = `Спикер ${number}`
     const off = document.createElement('span')
     off.className = 'off'
     off.textContent = 'камера выключена'
@@ -175,11 +203,14 @@ export class RemoteSpeaker {
     this.meter.max = 1
     this.meter.value = 0
     this.meter.setAttribute('aria-label', `уровень звука Спикера ${number}`)
-    caption.append(' ', off, ' ', this.meter)
-    this.element.append(this.canvas, caption)
+    this.#own = [this.canvas, off, this.meter]
+    tile.classList.add('speaker', 'no-video')
+    tile.prepend(this.canvas)
+    tile.querySelector('.nameplate').append(off, this.meter)
   }
 
-  video ({ key, data }) {
+  video ({ key, screen, data }) {
+    this.element.classList.toggle('screen', screen)
     if (!this.#video || this.#video.state === 'closed') {
       this.#video = new VideoDecoder({
         output: (frame) => {
@@ -249,8 +280,10 @@ export class RemoteSpeaker {
   check () {
     if (Date.now() - this.#lastVideo > 3000 && !this.element.classList.contains('no-video')) {
       this.element.classList.add('no-video')
+      this.element.classList.remove('screen')
       this.canvas.getContext('2d').clearRect(0, 0, this.canvas.width, this.canvas.height)
     }
+    this.element.classList.toggle('talk', this.meter.value > 0.05)
     this.meter.value = this.meter.value < 0.01 ? 0 : this.meter.value * 0.5
   }
 
@@ -258,6 +291,7 @@ export class RemoteSpeaker {
     for (const decoder of [this.#video, this.#audio]) {
       if (decoder && decoder.state !== 'closed') decoder.close()
     }
-    this.element.remove()
+    this.#own.forEach((e) => e.remove())
+    this.element.classList.remove('speaker', 'no-video', 'screen', 'talk')
   }
 }
