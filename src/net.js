@@ -38,6 +38,10 @@ export async function request (addr, message) {
     stream.send(message)
     for await (const reply of messages(stream)) return reply
     throw new Error('Узел закрыл поток без ответа')
+  } catch (e) {
+    // Связь есть, ответа нет: другой адрес того же Узла не поможет.
+    e.connected = true
+    throw e
   } finally {
     clearTimeout(timer)
     stream.close().catch(() => {})

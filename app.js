@@ -26245,6 +26245,9 @@ async function request(addr, message2) {
     stream.send(message2);
     for await (const reply of messages2(stream)) return reply;
     throw new Error("Узел закрыл поток без ответа");
+  } catch (e) {
+    e.connected = true;
+    throw e;
   } finally {
     clearTimeout(timer);
     stream.close().catch(() => {
@@ -26268,8 +26271,10 @@ async function startCamera(preview, send, busy, onError) {
     stopped = true;
     media.getTracks().forEach((t) => t.stop());
     if (encoder && encoder.state !== "closed") encoder.close();
-    preview.srcObject = null;
-    preview.hidden = true;
+    if (preview.srcObject === media) {
+      preview.srcObject = null;
+      preview.hidden = true;
+    }
   };
   try {
     media.getTracks()[0].onended = () => {
@@ -26445,7 +26450,12 @@ var RemoteSpeaker = class {
     if (this.#video.decodeQueueSize > 30) this.#needKey = true;
     if (this.#needKey && !key) return;
     this.#needKey = false;
-    this.#video.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: ++this.#chunks, data }));
+    try {
+      this.#video.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: ++this.#chunks, data }));
+    } catch (e) {
+      this.#needKey = true;
+      this.#onError(e);
+    }
   }
   audio({ data }) {
     if (!this.#audio || this.#audio.state === "closed") {
@@ -26455,7 +26465,11 @@ var RemoteSpeaker = class {
       });
       this.#audio.configure({ codec: "opus", sampleRate: 48e3, numberOfChannels: 1 });
     }
-    this.#audio.decode(new EncodedAudioChunk({ type: "key", timestamp: ++this.#chunks, data }));
+    try {
+      this.#audio.decode(new EncodedAudioChunk({ type: "key", timestamp: ++this.#chunks, data }));
+    } catch (e) {
+      this.#onError(e);
+    }
   }
   #play(samples) {
     const buffer = this.#context.createBuffer(1, samples.numberOfFrames, samples.sampleRate);
@@ -26491,6 +26505,7 @@ var RemoteSpeaker = class {
 };
 
 // src/main.js
+var JOIN_MS = 15e3;
 var SPEAKERS_MAX = 6;
 var $ = (id) => document.getElementById(id);
 function log2(text, error = false) {
@@ -26535,6 +26550,7 @@ async function create2() {
         reply = await request(addr, createMessage());
       } catch (e) {
         fail(`Нет связи с Хостом: ${reason(e)}`);
+        if (e.connected) break;
         continue;
       }
       if (reply.type === "created") {
@@ -26557,7 +26573,7 @@ function room({ host, id, key }) {
     $("speaker-link").value = makeLink(location.href, host, id, key);
     $("end").hidden = false;
   }
-  let context, stream;
+  let context, stream, answer;
   const speakers = /* @__PURE__ */ new Map();
   const send = (kind, keyFrame, time, data) => {
     if (stream?.status !== "open") return;
@@ -26569,7 +26585,7 @@ function room({ host, id, key }) {
     }
   };
   const toggle = (button, on, off, start3) => {
-    let stop2, wanted = false;
+    let stop2, attempt = 0;
     const set = (value2) => {
       stop2 = value2;
       button.setAttribute("aria-pressed", String(Boolean(value2)));
@@ -26582,18 +26598,18 @@ function room({ host, id, key }) {
         return;
       }
       button.disabled = true;
-      wanted = true;
+      const mine = ++attempt;
       try {
         const started = await start3(() => set());
-        if (wanted) set(started);
+        if (mine === attempt) set(started);
         else started();
       } catch (e) {
-        fail(`${on}: не получилось (${reason(e)})`);
+        if (mine === attempt) fail(`${on}: не получилось (${reason(e)})`);
       }
-      button.disabled = false;
+      if (mine === attempt) button.disabled = false;
     };
     return () => {
-      wanted = false;
+      attempt++;
       stop2?.();
       set();
       button.disabled = false;
@@ -26618,6 +26634,7 @@ function room({ host, id, key }) {
   };
   setInterval(() => speakers.forEach((s2) => s2.check()), 1e3);
   const leave = () => {
+    clearTimeout(answer);
     stopCamera();
     stopMicrophone();
     $("controls").hidden = true;
@@ -26634,10 +26651,13 @@ function room({ host, id, key }) {
     log2("Соединяюсь с Хостом конференции…");
     stream = await openStream(host);
     stream.send(joinMessage(id, key));
+    const silent = stream;
+    answer = setTimeout(() => silent.abort(new Error("Хост не ответил")), JOIN_MS);
     let joined = false;
     for await (const message2 of messages2(stream)) {
       switch (message2.type) {
         case "joined":
+          clearTimeout(answer);
           joined = true;
           log2(message2.speaker ? "Вы в Конференции: Спикер" : "Вы в Конференции: Зритель конференции");
           $("join").hidden = true;
@@ -26683,6 +26703,7 @@ function room({ host, id, key }) {
     try {
       const reply = await request(host, endMessage(id, key));
       if (reply.type === "refused") fail(`Хост отказал: ${refusalText(reply.code)}`);
+      else if (reply.type === "ended") log2("Хост закончил Конференцию по вашей команде");
     } catch (e) {
       fail(`Не удалось закончить Конференцию: ${reason(e)}`);
     }

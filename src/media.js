@@ -19,8 +19,11 @@ export async function startCamera (preview, send, busy, onError) {
     stopped = true
     media.getTracks().forEach((t) => t.stop())
     if (encoder && encoder.state !== 'closed') encoder.close()
-    preview.srcObject = null
-    preview.hidden = true
+    // Опоздавшая попытка не гасит камеру, которая уже показана вместо неё.
+    if (preview.srcObject === media) {
+      preview.srcObject = null
+      preview.hidden = true
+    }
   }
   try {
     media.getTracks()[0].onended = () => { stop(); onError(new Error('камера отключилась')) }
@@ -199,7 +202,13 @@ export class RemoteSpeaker {
     if (this.#needKey && !key) return
     this.#needKey = false
     // Время захвата чужое (NaN бросает исключение), а странице нужен только порядок.
-    this.#video.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: ++this.#chunks, data }))
+    try {
+      this.#video.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: ++this.#chunks, data }))
+    } catch (e) {
+      // Кусок с ложным флагом ключевого кадра бросает исключение сразу, мимо error декодера.
+      this.#needKey = true
+      this.#onError(e)
+    }
   }
 
   audio ({ data }) {
@@ -210,7 +219,11 @@ export class RemoteSpeaker {
       })
       this.#audio.configure({ codec: 'opus', sampleRate: 48_000, numberOfChannels: 1 })
     }
-    this.#audio.decode(new EncodedAudioChunk({ type: 'key', timestamp: ++this.#chunks, data }))
+    try {
+      this.#audio.decode(new EncodedAudioChunk({ type: 'key', timestamp: ++this.#chunks, data }))
+    } catch (e) {
+      this.#onError(e)
+    }
   }
 
   #play (samples) {

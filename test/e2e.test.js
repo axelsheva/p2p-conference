@@ -12,6 +12,7 @@ import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { chromium } from 'playwright'
+import { frame, startFakeHost } from './fake-host.js'
 
 const root = join(import.meta.dirname, '..')
 const binary = process.env.P2P_NODE
@@ -288,6 +289,72 @@ describe('страница «Конференция» против p2p-node', { 
     await page.click('#create-button')
     await logHas(page, 'Хост отказал: этот Узел не хостит Конференции')
     await logHas(page, 'Конференция не создана')
+  })
+
+  test('молчащий Хост: вход кончается текстом, а создание переходит к следующему Хосту', { timeout: 150_000 }, async () => {
+    let creates = 0
+    const silent = await startFakeHost(ip, (type) => { if (type === 1) creates++ })
+    // Чужой входной Узел называет молчащий Хост (два адреса) и затем настоящий.
+    const hostId = host.web.split('/p2p/')[1]
+    const list = await startFakeHost(ip, (type, send) => send(frame(7, Buffer.from(JSON.stringify([
+      { id: silent.id, addrs: [silent.addr, silent.addr] },
+      { id: hostId, addrs: [host.web] }
+    ])))))
+    try {
+      const link = new URL(base)
+      link.hash = new URLSearchParams({ h: silent.addr, c: '0'.repeat(32) }).toString()
+      const { page } = await open(link.href)
+      await page.click('#join')
+      await logHas(page, 'Ошибка соединения с Хостом: Хост не ответил', 25_000)
+      assert.ok(await page.locator('#join').isEnabled())
+
+      entryConfig = list.addr
+      const creator = await open(base)
+      await creator.page.click('#create-button')
+      await creator.page.waitForSelector('#speaker-link', { state: 'visible', timeout: 60_000 })
+      assert.equal(creates, 1, 'второй адрес молчащего Хоста не пробуется')
+      assert.equal(new URLSearchParams(new URL(creator.page.url()).hash.slice(1)).get('h'), host.web)
+    } finally {
+      entryConfig = entry.web
+      await silent.stop()
+      await list.stop()
+    }
+  })
+
+  test('мусор от чужого Хоста не рвёт участие: плиток не больше шести, ошибка декодера названа один раз', { timeout: 60_000 }, async () => {
+    const number = (n) => Buffer.from([0, 0, 0, n])
+    const garbage = (n, kind) => {
+      // Вид, флаг ключевого кадра, время захвата NaN и случайные байты вместо кадра.
+      const time = Buffer.alloc(8)
+      time.writeDoubleBE(NaN)
+      return frame(4, number(n), [kind, 1], time, Buffer.alloc(200, 0x5a))
+    }
+    const hostile = await startFakeHost(ip, (type, send) => {
+      send(frame(2, number(100), [0]))
+      for (let n = 1; n <= 10; n++) {
+        send(garbage(n, 0))
+        send(garbage(n, 1))
+      }
+      send(frame(99, [1]))
+      for (let i = 0; i < 20; i++) setTimeout(() => send(garbage(1, 0)), 100 * i)
+      setTimeout(() => send(frame(3, [1])), 3000)
+    })
+    try {
+      const link = new URL(base)
+      link.hash = new URLSearchParams({ h: hostile.addr, c: '0'.repeat(32) }).toString()
+      const { page } = await open(link.href)
+      await page.click('#join')
+      await logHas(page, 'Вы в Конференции')
+      await page.waitForFunction(() => document.querySelectorAll('.speaker').length === 6, null, { timeout: 10_000 })
+        .catch(async () => assert.fail(`плиток ${await page.locator('.speaker').count()}; журнал: ${await page.locator('#log').innerText()}`))
+      await logHas(page, 'Не удалось декодировать Спикера 1')
+      await page.waitForTimeout(2500)
+      assert.equal(await page.locator('#log li', { hasText: 'декодировать Спикера 1:' }).count(), 1)
+      assert.equal(await page.locator('.speaker').count(), 6)
+      await logHas(page, 'Хост отказал: Конференция не найдена')
+    } finally {
+      await hostile.stop()
+    }
   })
 
   test('ключ спикера не лежит в хранилищах и cookie и не уходит на сервер страницы', async () => {

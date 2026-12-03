@@ -8,6 +8,8 @@ import {
 } from './protocol.js'
 import { RemoteSpeaker, startCamera, startMicrophone } from './media.js'
 
+// Столько страница ждёт ответа на «войти».
+const JOIN_MS = 15_000
 // Участников в Конференции 6: больше плиток Хост прислать не может, чужой Хост — пробует.
 const SPEAKERS_MAX = 6
 
@@ -59,6 +61,7 @@ async function create () {
         reply = await request(addr, createMessage())
       } catch (e) {
         fail(`Нет связи с Хостом: ${reason(e)}`)
+        if (e.connected) break
         continue
       }
       if (reply.type === 'created') {
@@ -85,7 +88,7 @@ function room ({ host, id, key }) {
     $('end').hidden = false
   }
 
-  let context, stream
+  let context, stream, answer
   const speakers = new Map()
 
   const send = (kind, keyFrame, time, data) => {
@@ -100,7 +103,7 @@ function room ({ host, id, key }) {
 
   // Кнопка включает и выключает устройство. start() возвращает функцию остановки.
   const toggle = (button, on, off, start) => {
-    let stop, wanted = false
+    let stop, attempt = 0
     const set = (value) => {
       stop = value
       button.setAttribute('aria-pressed', String(Boolean(value)))
@@ -113,18 +116,19 @@ function room ({ host, id, key }) {
         return
       }
       button.disabled = true
-      wanted = true
+      const mine = ++attempt
       try {
         const started = await start(() => set())
-        if (wanted) set(started)
+        // Пока браузер спрашивал разрешение, участник мог выйти.
+        if (mine === attempt) set(started)
         else started()
       } catch (e) {
-        fail(`${on}: не получилось (${reason(e)})`)
+        if (mine === attempt) fail(`${on}: не получилось (${reason(e)})`)
       }
-      button.disabled = false
+      if (mine === attempt) button.disabled = false
     }
     return () => {
-      wanted = false
+      attempt++
       stop?.()
       set()
       button.disabled = false
@@ -154,6 +158,7 @@ function room ({ host, id, key }) {
   setInterval(() => speakers.forEach((s) => s.check()), 1000)
 
   const leave = () => {
+    clearTimeout(answer)
     stopCamera()
     stopMicrophone()
     $('controls').hidden = true
@@ -172,10 +177,13 @@ function room ({ host, id, key }) {
     log('Соединяюсь с Хостом конференции…')
     stream = await openStream(host)
     stream.send(joinMessage(id, key))
+    const silent = stream
+    answer = setTimeout(() => silent.abort(new Error('Хост не ответил')), JOIN_MS)
     let joined = false
     for await (const message of messages(stream)) {
       switch (message.type) {
         case 'joined':
+          clearTimeout(answer)
           joined = true
           log(message.speaker ? 'Вы в Конференции: Спикер' : 'Вы в Конференции: Зритель конференции')
           $('join').hidden = true
@@ -222,6 +230,7 @@ function room ({ host, id, key }) {
     try {
       const reply = await request(host, endMessage(id, key))
       if (reply.type === 'refused') fail(`Хост отказал: ${refusalText(reply.code)}`)
+      else if (reply.type === 'ended') log('Хост закончил Конференцию по вашей команде')
     } catch (e) {
       fail(`Не удалось закончить Конференцию: ${reason(e)}`)
     }
