@@ -63,6 +63,13 @@ async function open (url) {
     document.addEventListener('securitypolicyviolation', (e) => window.cspViolation(`${e.violatedDirective} ${e.blockedURI}`))
     // Самый громкий отсчёт, который страница отдала на воспроизведение.
     window.playedPeak = 0
+    // Каналы данных, открытые страницей: каждый поток libp2p — канал.
+    window.channels = 0
+    const createDataChannel = RTCPeerConnection.prototype.createDataChannel
+    RTCPeerConnection.prototype.createDataChannel = function (...args) {
+      window.channels++
+      return createDataChannel.apply(this, args)
+    }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       for (const v of this.buffer.getChannelData(0)) window.playedPeak = Math.max(window.playedPeak, Math.abs(v))
@@ -193,6 +200,15 @@ describe('страница «Конференция» против p2p-node', { 
     await viewer.page.waitForFunction(() => document.querySelector('.speaker meter')?.value > 0.05, null, { timeout: 20_000 })
     await viewer.page.waitForFunction(() => window.playedPeak > 0.05, null, { timeout: 20_000 })
     assert.equal(await speaker.page.locator('.speaker').count(), 0, 'Спикер не получает своё медиа')
+  })
+
+  // Узел закрывает соединение после 1024 каналов данных за его жизнь (p2p docs/security.md, F-70):
+  // периодические потоки, например пинг libp2p раз в 10 с, обрывали бы долгую Конференцию.
+  test('идущее участие не открывает новых каналов данных само по себе', { timeout: 60_000 }, async () => {
+    const before = await viewer.page.evaluate(() => window.channels)
+    assert.ok(before > 0, 'счётчик каналов не работает')
+    await viewer.page.waitForTimeout(25_000)
+    assert.equal(await viewer.page.evaluate(() => window.channels), before)
   })
 
   test('выключенные камера и микрофон перестают доходить, включённые доходят снова', { timeout: 90_000 }, async () => {
@@ -354,6 +370,26 @@ describe('страница «Конференция» против p2p-node', { 
       await logHas(page, 'Хост отказал: Конференция не найдена')
     } finally {
       await hostile.stop()
+    }
+  })
+
+  // Без пинга libp2p обрыв замечает ICE браузера.
+  test('Хост пропал во время участия — страница говорит об этом текстом', { timeout: 120_000 }, async () => {
+    const gone = await startNode('gone', ['--conference', '--udp-open'])
+    entryConfig = '/ip4/<IP входного Узла>/udp/4001/webrtc-direct'
+    try {
+      const { page } = await open(base)
+      await page.fill('#manual', gone.web)
+      await page.click('#create-button')
+      await page.waitForSelector('#speaker-link', { state: 'visible', timeout: 30_000 })
+      await page.click('#join')
+      await logHas(page, 'Вы в Конференции: Спикер')
+      nodes.at(-1).kill('SIGKILL')
+      await logHas(page, /Соединение с Хостом закрыто|Ошибка соединения с Хостом/, 60_000)
+      await page.waitForSelector('#join', { state: 'visible' })
+      assert.ok(await page.locator('#join').isEnabled())
+    } finally {
+      entryConfig = entry.web
     }
   })
 

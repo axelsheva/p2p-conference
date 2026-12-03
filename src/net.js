@@ -14,7 +14,9 @@ export async function openStream (addr) {
   // Адреса в локальной сети разрешены: ссылку или адрес даёт сам пользователь.
   node ??= createLibp2p({
     transports: [webRTCDirect()],
-    connectionGater: { denyDialMultiaddr: () => false }
+    connectionGater: { denyDialMultiaddr: () => false },
+    // Без пинга: каждый пинг — новый канал данных, а Узел закрывает соединение после 1024.
+    connectionMonitor: { enabled: false }
   })
   return (await node).dialProtocol(multiaddr(addr), PROTOCOL, { signal: AbortSignal.timeout(DIAL_MS) })
 }

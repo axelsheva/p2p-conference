@@ -26225,7 +26225,9 @@ var node;
 async function openStream(addr) {
   node ??= createLibp2p({
     transports: [webRTCDirect()],
-    connectionGater: { denyDialMultiaddr: () => false }
+    connectionGater: { denyDialMultiaddr: () => false },
+    // Без пинга: каждый пинг — новый канал данных, а Узел закрывает соединение после 1024.
+    connectionMonitor: { enabled: false }
   });
   return (await node).dialProtocol(multiaddr(addr), PROTOCOL, { signal: AbortSignal.timeout(DIAL_MS) });
 }
