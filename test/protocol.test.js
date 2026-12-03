@@ -140,6 +140,18 @@ describe('ссылки', () => {
     assert.deepEqual(parseLink(url.hash), { host: addr(), id: ID, key: KEY })
   })
 
+  test('ни одна ссылка не начинается с другой: Safari не дополнит ссылку зрителя до ссылки спикера', () => {
+    const viewer = makeLink(base, addr(), ID)
+    const speaker = makeLink(base, addr(), ID, KEY)
+    assert.ok(!speaker.startsWith(viewer))
+    assert.ok(!viewer.startsWith(speaker))
+  })
+
+  test('ссылка спикера в старом порядке h, c, k остаётся ссылкой спикера', () => {
+    const old = '#' + new URLSearchParams({ h: addr(), c: ID, k: KEY })
+    assert.deepEqual(parseLink(old), { host: addr(), id: ID, key: KEY })
+  })
+
   test('адрес без фрагмента — не ссылка, а неверные части ссылки названы', () => {
     assert.equal(parseLink(''), null)
     assert.equal(parseLink('#'), null)

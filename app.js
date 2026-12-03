@@ -26201,8 +26201,9 @@ function parseHosts(json) {
   })).filter((host) => host.addrs.length > 0);
 }
 function makeLink(base3, host, id, key) {
-  const params = new URLSearchParams({ h: host, c: id });
-  if (key) params.set("k", key);
+  const params = new URLSearchParams(key ? { k: key } : {});
+  params.set("h", host);
+  params.set("c", id);
   return `${base3.split("#")[0]}#${params}`;
 }
 function parseLink(hash) {

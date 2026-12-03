@@ -145,9 +145,11 @@ export function parseHosts (json) {
 }
 
 // Всё в ссылке — во фрагменте: браузер не отправляет его серверу страницы.
+// Ключ первым: иначе ссылка зрителя — начало ссылки спикера, и Safari на iPhone дополняет её из истории до ссылки спикера.
 export function makeLink (base, host, id, key) {
-  const params = new URLSearchParams({ h: host, c: id })
-  if (key) params.set('k', key)
+  const params = new URLSearchParams(key ? { k: key } : {})
+  params.set('h', host)
+  params.set('c', id)
   return `${base.split('#')[0]}#${params}`
 }
 
