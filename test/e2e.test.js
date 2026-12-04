@@ -806,6 +806,8 @@ describe('имя, чат, настройки и экран против имит
         assert.equal(await page.locator('#chat').isVisible(), false)
         assert.equal(await page.locator('#source').isVisible(), false)
       }
+      // Без списка участников своя плитка не называет роль, которой нет.
+      assert.equal(await viewerPage.page.locator('#speakers .tile.me .who').innerText(), 'Вы')
       await speakerPage.page.click('#settings-open')
       await speakerPage.page.locator('#settings[open]').waitFor()
       await speakerPage.page.fill('#settings-name', 'Анна Петрова')
@@ -1006,6 +1008,12 @@ describe('имя, чат, настройки и экран против имит
       await shot(page, `${view}-confirm-end`)
       await page.click('#confirm-end-yes')
       await state(page, 'Конференция закончилась', 'ended')
+      // Новая плашка видна, даже когда прежние заняли весь список.
+      assert.ok(await page.evaluate(() => {
+        const card = [...document.querySelectorAll('#log .card')].at(-1).getBoundingClientRect()
+        const log = document.getElementById('log').getBoundingClientRect()
+        return card.top >= log.top - 1 && card.bottom <= log.bottom + 1
+      }), 'последняя плашка прокручена в видимую часть')
 
       for (const one of seen) assert.deepEqual([one.csp, one.errors], [[], []], one.page.url())
       await closeAll(...seen)

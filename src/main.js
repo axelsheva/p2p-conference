@@ -306,10 +306,11 @@ function room ({ host, id, key }) {
   const label = (number) => {
     const one = tiles.get(number)
     if (!one) return
-    const who = display(number)
     const info = participants.get(number)
+    // Старый Хост не называет участников: о себе известно только «вы».
+    const who = number === me && !info ? 'Вы' : display(number)
     one.element.querySelector('.avatar').textContent = who.slice(0, 1).toUpperCase()
-    const parts = [element('span', 'who', number === me ? `${who} (вы)` : who)]
+    const parts = [element('span', 'who', number === me && info ? `${who} (вы)` : who)]
     if (info) parts.push(badge(info.speaker), element('span', 'num', `#${number}`))
     if (info?.hidden) {
       const mark = icon('hidden')

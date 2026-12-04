@@ -26604,6 +26604,7 @@ var NOTICES_MAX = 20;
 function add2(item) {
   $("log").append(item);
   while ($("log").children.length > NOTICES_MAX) $("log").firstChild.remove();
+  item.scrollIntoView({ block: "nearest" });
 }
 var log2 = (text2) => add2(element("li", "line", text2));
 var TAGS = { error: "Ошибка", warn: "Внимание", info: "Сведения" };
@@ -26958,10 +26959,10 @@ function room({ host, id, key }) {
   const label = (number) => {
     const one = tiles.get(number);
     if (!one) return;
-    const who = display(number);
     const info = participants.get(number);
+    const who = number === me && !info ? "Вы" : display(number);
     one.element.querySelector(".avatar").textContent = who.slice(0, 1).toUpperCase();
-    const parts = [element("span", "who", number === me ? `${who} (вы)` : who)];
+    const parts = [element("span", "who", number === me && info ? `${who} (вы)` : who)];
     if (info) parts.push(badge(info.speaker), element("span", "num", `#${number}`));
     if (info?.hidden) {
       const mark = icon("hidden");

@@ -40,6 +40,8 @@ const NOTICES_MAX = 20
 function add (item) {
   $('log').append(item)
   while ($('log').children.length > NOTICES_MAX) $('log').firstChild.remove()
+  // Новая плашка не должна остаться ниже видимой части списка.
+  item.scrollIntoView({ block: 'nearest' })
 }
 
 export const log = (text) => add(element('li', 'line', text))
