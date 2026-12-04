@@ -26703,6 +26703,7 @@ var JOIN_MS = 15e3;
 var SIGNAL_MS = 3e3;
 var PARTICIPANTS_MAX = 6;
 var SLOW = "Не чаще 1 сообщения в секунду: подождите.";
+var ECHO_MS = 5e3;
 var UNSUPPORTED = "Хост не поддерживает чат и экран";
 var LOCAL = /^\/ip4\/(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^\/ip6\/(::1\/|f[cd]|fe80)/i;
 var LAN = "Chrome просит доступ к локальной сети";
@@ -26815,6 +26816,7 @@ function room({ host, id, key }) {
   const devices = { camera: "", microphone: "", sink: "" };
   const participants = /* @__PURE__ */ new Map();
   const tiles = /* @__PURE__ */ new Map();
+  const unconfirmed = [];
   const audio = () => {
     context ??= new AudioContext();
     if (devices.sink) context.setSinkId(devices.sink).catch((e) => fail(`Динамик не выбран: ${reason(e)}`));
@@ -26911,6 +26913,7 @@ function room({ host, id, key }) {
   $("stop-screen").onclick = () => endScreen();
   $("source-screen").onclick = async () => {
     if (screen) return;
+    $("source-screen").disabled = true;
     const before = camera.on();
     camera.turnOff();
     cameraBefore = before;
@@ -26930,7 +26933,14 @@ function room({ host, id, key }) {
       if (mine !== screenAttempt) return;
       if (e.name !== "NotAllowedError") fail(`Не удалось показать экран: ${reason(e)}`);
       endScreen();
+    } finally {
+      $("source-screen").disabled = false;
     }
+  };
+  const stopDevices = () => {
+    camera.turnOff();
+    microphone.turnOff();
+    endScreen(false);
   };
   const tile = (number) => {
     let one = tiles.get(number);
@@ -26996,6 +27006,10 @@ function room({ host, id, key }) {
   const hide = (number) => control(hideMessage(number));
   const chat = (message2) => {
     const { number } = message2;
+    if (number === me) {
+      const at = unconfirmed.findIndex((sent) => sent.text === message2.text);
+      if (at >= 0) clearTimeout(unconfirmed.splice(at, 1)[0].timer);
+    }
     if (participants.get(number)?.hidden) return;
     addMessage({
       number,
@@ -27020,6 +27034,7 @@ function room({ host, id, key }) {
     }
   };
   const left = (number) => {
+    if (number === me) return;
     const one = tiles.get(number);
     one?.media?.close();
     one?.element.remove();
@@ -27031,9 +27046,8 @@ function room({ host, id, key }) {
     clearTimeout(answer);
     clearTimeout(probe);
     clearTimeout(nameTimer);
-    endScreen(false);
-    camera.turnOff();
-    microphone.turnOff();
+    unconfirmed.splice(0).forEach((sent) => clearTimeout(sent.timer));
+    stopDevices();
     $("preview-box").prepend($("preview"));
     tiles.forEach((t) => t.media?.close());
     tiles.clear();
@@ -27049,6 +27063,7 @@ function room({ host, id, key }) {
   };
   const finish = (text2) => {
     ended = true;
+    stopDevices();
     notice("info", "Конференция закончилась", text2, "Создать новую", goHome);
     render();
   };
@@ -27065,6 +27080,7 @@ function room({ host, id, key }) {
     for await (const message2 of messages2(stream)) {
       switch (message2.type) {
         case "joined":
+          if (joined) break;
           clearTimeout(answer);
           joined = true;
           me = message2.number;
@@ -27082,6 +27098,7 @@ function room({ host, id, key }) {
           fail(`Хост отказал: ${refusalText(message2.code)}`, message2.code === 3 ? "Нет свободных мест" : "Хост отказал");
           return;
         case "media": {
+          if (message2.number === me) break;
           if (!signal && probe !== void 0) unsupported();
           const from3 = media(message2.number);
           if (message2.kind === KIND_VIDEO) from3?.video(message2);
@@ -27170,6 +27187,13 @@ function room({ host, id, key }) {
       $("chat-hint").textContent = "Сообщение длиннее 1000 байтов (около 500 русских букв): сократите.";
     } else if (control(bytes)) {
       $("chat-text").value = "";
+      const sent = { text: text2 };
+      sent.timer = setTimeout(() => {
+        unconfirmed.splice(unconfirmed.indexOf(sent), 1);
+        $("chat-hint").textContent = "Хост не подтвердил сообщение: отправьте ещё раз.";
+        if (!$("chat-text").value) $("chat-text").value = text2;
+      }, ECHO_MS);
+      unconfirmed.push(sent);
     }
   };
   settings({

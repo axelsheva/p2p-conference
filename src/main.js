@@ -17,6 +17,8 @@ const SIGNAL_MS = 3000
 // Участников в Конференции 6: больше плиток Хост прислать не может, чужой Хост — пробует.
 const PARTICIPANTS_MAX = 6
 const SLOW = 'Не чаще 1 сообщения в секунду: подождите.'
+// Эхо чата — единственный знак, что Хост не потерял сообщение (ADR 0005).
+const ECHO_MS = 5000
 const UNSUPPORTED = 'Хост не поддерживает чат и экран'
 // Адрес из своей сети: Chrome спрашивает разрешение на доступ к ней.
 const LOCAL = /^\/ip4\/(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^\/ip6\/(::1\/|f[cd]|fe80)/i
@@ -144,6 +146,8 @@ function room ({ host, id, key }) {
   const devices = { camera: '', microphone: '', sink: '' }
   const participants = new Map()
   const tiles = new Map()
+  // Отправленные сообщения чата без эха: { text, timer }.
+  const unconfirmed = []
 
   const audio = () => {
     context ??= new AudioContext()
@@ -253,6 +257,8 @@ function room ({ host, id, key }) {
   $('stop-screen').onclick = () => endScreen()
   $('source-screen').onclick = async () => {
     if (screen) return
+    // Пока открыто окно выбора, второе нажатие забыло бы про камеру.
+    $('source-screen').disabled = true
     const before = camera.on()
     camera.turnOff()
     cameraBefore = before
@@ -273,7 +279,15 @@ function room ({ host, id, key }) {
       // NotAllowedError — участник сам закрыл окно выбора.
       if (e.name !== 'NotAllowedError') fail(`Не удалось показать экран: ${reason(e)}`)
       endScreen()
+    } finally {
+      $('source-screen').disabled = false
     }
+  }
+
+  const stopDevices = () => {
+    camera.turnOff()
+    microphone.turnOff()
+    endScreen(false)
   }
 
   const tile = (number) => {
@@ -345,6 +359,10 @@ function room ({ host, id, key }) {
 
   const chat = (message) => {
     const { number } = message
+    if (number === me) {
+      const at = unconfirmed.findIndex((sent) => sent.text === message.text)
+      if (at >= 0) clearTimeout(unconfirmed.splice(at, 1)[0].timer)
+    }
     // Хост не пересылает скрытого, но чужой Хост может.
     if (participants.get(number)?.hidden) return
     addMessage({
@@ -373,6 +391,8 @@ function room ({ host, id, key }) {
   }
 
   const left = (number) => {
+    // В своей плитке лежит своё видео: LEFT о себе чужой Хост шлёт зря.
+    if (number === me) return
     const one = tiles.get(number)
     one?.media?.close()
     one?.element.remove()
@@ -385,9 +405,8 @@ function room ({ host, id, key }) {
     clearTimeout(answer)
     clearTimeout(probe)
     clearTimeout(nameTimer)
-    endScreen(false)
-    camera.turnOff()
-    microphone.turnOff()
+    unconfirmed.splice(0).forEach((sent) => clearTimeout(sent.timer))
+    stopDevices()
     // Плитка со своим видео уходит: video возвращается на экран входа.
     $('preview-box').prepend($('preview'))
     tiles.forEach((t) => t.media?.close())
@@ -405,6 +424,8 @@ function room ({ host, id, key }) {
 
   const finish = (text) => {
     ended = true
+    // Из экрана входа сюда приходят с включёнными устройствами, а кнопки уходят.
+    stopDevices()
     notice('info', 'Конференция закончилась', text, 'Создать новую', goHome)
     render()
   }
@@ -423,6 +444,7 @@ function room ({ host, id, key }) {
     for await (const message of messages(stream)) {
       switch (message.type) {
         case 'joined':
+          if (joined) break
           clearTimeout(answer)
           joined = true
           me = message.number
@@ -440,6 +462,7 @@ function room ({ host, id, key }) {
           fail(`Хост отказал: ${refusalText(message.code)}`, message.code === 3 ? 'Нет свободных мест' : 'Хост отказал')
           return
         case 'media': {
+          if (message.number === me) break
           if (!signal && probe !== undefined) unsupported()
           const from = media(message.number)
           if (message.kind === KIND_VIDEO) from?.video(message)
@@ -532,6 +555,13 @@ function room ({ host, id, key }) {
       $('chat-hint').textContent = 'Сообщение длиннее 1000 байтов (около 500 русских букв): сократите.'
     } else if (control(bytes)) {
       $('chat-text').value = ''
+      const sent = { text }
+      sent.timer = setTimeout(() => {
+        unconfirmed.splice(unconfirmed.indexOf(sent), 1)
+        $('chat-hint').textContent = 'Хост не подтвердил сообщение: отправьте ещё раз.'
+        if (!$('chat-text').value) $('chat-text').value = text
+      }, ECHO_MS)
+      unconfirmed.push(sent)
     }
   }
 

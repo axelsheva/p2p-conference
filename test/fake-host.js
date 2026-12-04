@@ -39,6 +39,10 @@ const u32 = (n) => {
 
 export async function startScriptedHost (ip, { old = false } = {}) {
   const participants = new Map()
+  // Строгий UTF-8: нарушение закрывает поток участника.
+  const utf8 = new TextDecoder('utf-8', { fatal: true })
+  // Столько следующих сообщений чата Хост теряет, как сверх своего предела.
+  const lose = { chat: 0 }
   // Всё, что прислали браузеры после «войти»: { number, type, body }.
   const received = []
   let last = 0
@@ -73,12 +77,17 @@ export async function startScriptedHost (ip, { old = false } = {}) {
     const text = Buffer.from(body.subarray(1))
     if (body[0] === 6 && text.length <= NAME_MAX) {
       if (!p.limit.take()) return true
-      p.name = text.toString()
+      p.name = utf8.decode(text)
       if (!p.hidden) toAll(about(me, p))
       return true
     }
     if (body[0] === 7 && text.length >= 1 && text.length <= CHAT_MAX) {
+      utf8.decode(text)
       if (!p.limit.take()) return true
+      if (lose.chat > 0) {
+        lose.chat--
+        return true
+      }
       const bytes = frame(9, u32(me), [p.speaker ? 1 : 0], text)
       if (p.hidden) p.send(bytes)
       else toAll(bytes)
@@ -113,7 +122,7 @@ export async function startScriptedHost (ip, { old = false } = {}) {
         const id = Buffer.from(body.subarray(1, 17)).toString('hex')
         const key = Buffer.from(body.subarray(17)).toString('hex')
         if (id !== CONFERENCE) send(frame(3, [1]))
-        else if (key && key !== SPEAKER_KEY) send(frame(3, [2]))
+        else if ((key || body[0] === 3) && key !== SPEAKER_KEY) send(frame(3, [2]))
         else if (body[0] === 3) {
           toAll(frame(6, [2]))
           send(frame(6, [2]))
@@ -142,6 +151,7 @@ export async function startScriptedHost (ip, { old = false } = {}) {
   return {
     ...host,
     received,
+    lose,
     broadcast: toAll,
     link: (base, speaker) => {
       const link = new URL(base)
