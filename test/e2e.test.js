@@ -4,6 +4,8 @@
 //   P2P_NODE=<путь к p2p-node> npm run test:e2e
 // TEST_IP — адрес интерфейса для webrtc-direct (по умолчанию первый не loopback IPv4).
 // Тесты идут по порядку: следующий пользуется Конференцией предыдущего.
+// --test-force-exit в npm run test:e2e: потоки node-datachannel имитации Хоста иногда держат процесс
+// после всех тестов (main в kevent, активны только stdio), и прогон не кончается.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -1025,5 +1027,130 @@ describe('имя, чат, настройки и экран против имит
       for (const url of urls) assert.ok(url.startsWith(base), url)
       assert.deepEqual([csp, errors], [[], []])
     }
+  })
+})
+
+// Настоящий p2p-node с чатом и экраном (p2p ADR 0005, «Имена и чат»), p2p-4mc.4: то же, что
+// выше против имитации Хоста, и вставка текста. С OLD_HOST=1 P2P_NODE собран до p2p-4mc.2:
+// чата и экрана нет, звонок идёт. Свой Хост: пределы на IP первых тестов его не касаются.
+const OLD_HOST = process.env.OLD_HOST === '1'
+
+describe(OLD_HOST ? 'старый p2p-node: нет чата и экрана, звонок идёт' : 'имя, чат, скрытие и экран против настоящего p2p-node', { timeout: 300_000 }, () => {
+  let real, links
+  const nasty = '<img src=x onerror=alert(1)>‮тест​'
+  const closeAll = async (...seen) => {
+    for (const one of seen) await one.context.close()
+  }
+
+  before(async () => {
+    real = await startNode('real', ['--bootstrap', entry.tcp, '--conference', '--udp-open'])
+    entryConfig = '/ip4/<IP входного Узла>/udp/4001/webrtc-direct'
+    try {
+      const { page, context } = await open(base)
+      await page.fill('#manual', real.web)
+      await page.click('#create-button')
+      await page.waitForSelector('#speaker-link', { state: 'visible', timeout: 60_000 })
+      links = { speaker: await page.inputValue('#speaker-link'), viewer: await page.inputValue('#viewer-link') }
+      await context.close()
+    } finally {
+      entryConfig = entry.web
+    }
+  })
+
+  if (OLD_HOST) {
+    test('страница говорит «Хост не поддерживает чат и экран», а видео и звук идут', { timeout: 120_000 }, async () => {
+      const speakerPage = await enter(links.speaker, 'Анна', { ...DESKTOP, init: fakeScreen })
+      const viewerPage = await enter(links.viewer, 'Мария')
+      await speakerPage.page.click('#camera')
+      await speakerPage.page.click('#microphone')
+      await waitMovingPicture(viewerPage.page)
+      await viewerPage.page.waitForFunction(() => document.querySelector('.speaker meter')?.value > 0.05, null, { timeout: 20_000 })
+      for (const { page } of [speakerPage, viewerPage]) {
+        await card(page, 'Хост не поддерживает чат и экран', 30_000)
+        for (const hidden of ['#chat-toggle', '#chat', '#source']) assert.equal(await page.locator(hidden).isVisible(), false, hidden)
+        assert.equal(await page.locator('#log .card.error').count(), 0)
+      }
+      // Имя в настройках старый Хост закрыл бы потоком: страница его не шлёт.
+      await speakerPage.page.click('#settings-open')
+      await speakerPage.page.locator('#settings[open]').waitFor()
+      await speakerPage.page.fill('#settings-name', 'Анна Петрова')
+      await speakerPage.page.click('#settings-done')
+      await speakerPage.page.waitForTimeout(2000)
+      await waitMovingPicture(viewerPage.page)
+      assert.equal(await speakerPage.page.locator('#log .card.error').count(), 0)
+      await closeAll(speakerPage, viewerPage)
+    })
+    return
+  }
+
+  test('имя, чат и скрытие: роль и номер ставит Хост, чужой текст остаётся текстом', { timeout: 120_000 }, async () => {
+    const speakerPage = await enter(links.speaker, 'Анна')
+    const viewerPage = await enter(links.viewer, nasty)
+    const guest = await enter(links.viewer)
+    const number = await viewerPage.page.locator('#speakers .tile.me').getAttribute('data-number')
+    const guestNumber = await guest.page.locator('#speakers .tile.me').getAttribute('data-number')
+    await tile(speakerPage.page, nasty).waitFor()
+    await tile(speakerPage.page, `Гость ${guestNumber}`).waitFor()
+    assert.equal(await speakerPage.page.locator('#count').innerText(), '3 из 6')
+
+    await say(viewerPage.page, nasty)
+    for (const { page } of [speakerPage, viewerPage, guest]) {
+      const message = messageList(page).filter({ hasText: 'тест' })
+      await message.waitFor()
+      assert.equal(await message.locator('.num').innerText(), `#${number}`)
+      assert.equal(await message.getByRole('img', { name: 'Зритель конференции' }).count(), 1)
+      assert.equal(await message.locator('.text').textContent(), nasty)
+      assert.equal(await page.locator('#messages img, #speakers img').count(), 0)
+      // RLO в имени не переставляет метку роли и номер: у каждого свой блок. Строка переносится,
+      // поэтому «дальше» — правее в той же строке или ниже.
+      const [who, badge, num] = await Promise.all(['.who', '.badge', '.num'].map((selector) => message.locator(selector).boundingBox()))
+      for (const [a, b] of [[who, badge], [badge, num]]) {
+        assert.ok(a.x + a.width <= b.x + 1 || a.y + a.height <= b.y + 1, JSON.stringify([who, badge, num]))
+      }
+    }
+
+    // Зритель конференции не выдаёт себя за Спикера ни именем, ни текстом.
+    await guest.page.click('#settings-open')
+    await guest.page.locator('#settings[open]').waitFor()
+    await guest.page.fill('#settings-name', 'Спикер Анна')
+    await guest.page.click('#settings-done')
+    await tile(speakerPage.page, 'Спикер Анна').getByRole('img', { name: 'Зритель конференции' }).waitFor()
+
+    await speakerPage.page.getByLabel(`Действия с участником #${number}`).click()
+    await speakerPage.page.getByRole('button', { name: `Скрыть сообщения участника #${number}` }).click()
+    await viewerPage.page.getByText('Ваши сообщения скрыты Спикером').waitFor()
+    await messageList(guest.page).filter({ hasText: `Сообщения участника #${number} скрыты Спикером` }).waitFor()
+    await say(viewerPage.page, 'ещё один')
+    await messageList(viewerPage.page).filter({ hasText: 'ещё один' }).waitFor()
+    await say(guest.page, 'привет')
+    await messageList(speakerPage.page).filter({ hasText: 'привет' }).waitFor()
+    assert.equal(await messageList(speakerPage.page).filter({ hasText: 'ещё один' }).count(), 0)
+    assert.equal(await messageList(guest.page).filter({ hasText: 'ещё один' }).count(), 0)
+
+    // Имя и текст не попали в хранилища и в адрес.
+    for (const { context, page } of [speakerPage, viewerPage, guest]) {
+      const stored = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, document.cookie]))
+      assert.equal(stored, '[{},{},""]')
+      assert.deepEqual(await context.cookies(), [])
+      assert.ok(!decodeURIComponent(page.url()).includes('тест'))
+    }
+    await closeAll(speakerPage, viewerPage, guest)
+  })
+
+  test('Спикер показывает экран: Зритель конференции видит его, камера возвращается', { timeout: 120_000 }, async () => {
+    const speakerPage = await enter(links.speaker, 'Олег', { ...DESKTOP, init: fakeScreen })
+    const viewerPage = await enter(links.viewer, 'Мария')
+    // То, чего OLD_HOST не видит, у настоящего Хоста видно.
+    for (const shown of ['#chat-toggle', '#chat', '#source']) await speakerPage.page.locator(shown).waitFor()
+    await speakerPage.page.click('#camera')
+    await viewerPage.page.waitForSelector('.speaker:not(.no-video)', { timeout: 30_000 })
+    await speakerPage.page.click('#source-screen')
+    await viewerPage.page.waitForSelector('.speaker.screen', { timeout: 30_000 })
+    await canvasWidth(viewerPage.page, 1280)
+    assert.equal(await viewerPage.page.evaluate(() => document.querySelector('.speaker canvas').height), 720)
+    await speakerPage.page.click('#stop-screen')
+    await viewerPage.page.waitForSelector('.speaker:not(.screen):not(.no-video)', { timeout: 30_000 })
+    for (const one of [speakerPage, viewerPage]) assert.equal(await one.page.locator('#log .card.error').count(), 0)
+    await closeAll(speakerPage, viewerPage)
   })
 })

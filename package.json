@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/protocol.test.js test/build.test.js",
-    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.js"
+    "test:e2e": "node --test --test-concurrency=1 --test-force-exit test/e2e.test.js"
   },
   "dependencies": {
     "@libp2p/webrtc": "7.0.5",
