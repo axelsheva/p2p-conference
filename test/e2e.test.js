@@ -880,6 +880,9 @@ describe('имя, чат, настройки и экран против имит
         await one.context.close()
       }
 
+      // Шесть мест ещё заняты, пока Хост не заметил закрытые вкладки: нужен свежий.
+      await fake.stop()
+      fake = await startScriptedHost(ip)
       const noScreen = await enter(fake.link(base, true), 'Анна', { ...options, init: () => { delete MediaDevices.prototype.getDisplayMedia } })
       await noScreen.page.getByText('Этот браузер не умеет показывать экран').waitFor()
       await snap(noScreen.page, 'state-no-screen')
