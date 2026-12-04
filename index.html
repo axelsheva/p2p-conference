@@ -5,42 +5,182 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Конференция p2p</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-hidden" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+</svg>
+
+<header class="top">
+  <h1 class="brand"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>Конференция p2p</h1>
+  <span id="room-id" class="num chip" hidden></span>
+  <span id="count" hidden></span>
+  <span id="page-note" class="note">Публичная · без сквозного шифрования</span>
+</header>
+
+<ul id="log" role="log" aria-label="сообщения"></ul>
+
 <main>
-  <h1>Конференция p2p</h1>
-  <p>Конференция публичная: её смотрит любой, у кого есть ссылка. Сквозного шифрования нет: Хост конференции видит видео и звук.</p>
-  <noscript><p>Для страницы нужен JavaScript.</p></noscript>
+  <noscript><div class="card error"><span class="tag">Ошибка</span><h2>Нужен JavaScript</h2><p>Без JavaScript страница не соединится с Хостом. Включите его для этого сайта.</p></div></noscript>
 
   <section id="create" hidden>
-    <label for="manual">Адрес Хоста конференции (необязательно: без него страница спросит входной Узел)</label>
-    <input id="manual" type="text" autocomplete="off" spellcheck="false" placeholder="/ip4/…/udp/4001/webrtc-direct/certhash/…/p2p/…">
-    <button id="create-button" type="button">Создать Конференцию</button>
+    <div class="hero">
+      <h2>Видеозвонок в браузере, без сервера</h2>
+      <p>Конференцию держит Хост конференции — Узел сети p2p. До 6 участников с видео и звуком. Ставить ничего не нужно.</p>
+      <p class="warning">Конференция публичная: её смотрит любой, у кого есть ссылка. Сквозного шифрования нет: Хост конференции видит видео, звук, имена и сообщения чата.</p>
+    </div>
+    <div class="panel">
+      <h3>Новая Конференция</h3>
+      <button id="create-button" class="btn primary" type="button">Создать Конференцию</button>
+      <details id="own-host">
+        <summary>Свой Хост конференции</summary>
+        <label for="manual">Адрес Хоста конференции (необязательно: без него страница спросит входной Узел)</label>
+        <input id="manual" class="field mono" type="text" autocomplete="off" spellcheck="false" placeholder="/ip4/…/udp/4001/webrtc-direct/certhash/…/p2p/…">
+      </details>
+      <p class="hint">Есть ссылка? Откройте её: страница сразу покажет вход.</p>
+    </div>
   </section>
 
   <section id="room" hidden>
-    <p>Хост конференции: <code id="host"></code></p>
-    <div id="links" hidden>
-      <label for="viewer-link">Ссылка зрителя (смотреть и слушать)</label>
-      <div class="row"><input id="viewer-link" readonly><button type="button" data-copy="viewer-link">Копировать</button></div>
-      <label for="speaker-link">Ссылка спикера (с ней можно говорить и закончить Конференцию: давайте только Спикерам)</label>
-      <div class="row"><input id="speaker-link" readonly><button type="button" data-copy="speaker-link">Копировать</button></div>
+    <div id="lobby">
+      <div id="preview-box">
+        <video id="preview" muted playsinline hidden aria-label="ваша камера"></video>
+        <span class="caption">Предпросмотр: видите только вы</span>
+      </div>
+      <div class="lobby-form">
+        <span id="role-badge" class="chip"></span>
+        <h2 id="lobby-title"></h2>
+        <p id="lobby-text" class="hint"></p>
+        <label for="name">Ваше имя (необязательно)</label>
+        <input id="name" class="field" type="text" autocomplete="off" maxlength="64" placeholder="Гость">
+        <p class="hint">Имя видят все участники и Хост конференции. Имя не сохраняется: после закрытия вкладки его спросят снова.</p>
+        <button id="join" class="btn primary" type="button">Войти</button>
+        <p class="hint">Хост конференции: <code id="host"></code></p>
+      </div>
     </div>
-    <button id="join" type="button">Войти</button>
-    <div id="controls" class="row" hidden>
-      <button id="camera" type="button" aria-pressed="false">Включить камеру</button>
-      <button id="microphone" type="button" aria-pressed="false">Включить микрофон</button>
-    </div>
-    <button id="end" type="button" hidden>Закончить Конференцию</button>
-    <video id="preview" muted playsinline hidden aria-label="ваша камера"></video>
-    <div id="speakers"></div>
-  </section>
 
-  <ul id="log" role="log" aria-label="сообщения"></ul>
+    <div id="screen-banner" hidden>
+      <span>Вы показываете экран всем участникам. Камера выключена, пока идёт показ.</span>
+      <button id="stop-screen" class="btn" type="button">Остановить показ</button>
+    </div>
+
+    <div id="stage" hidden>
+      <div id="speakers"></div>
+      <aside id="chat" aria-labelledby="chat-title" hidden>
+        <div class="panel-head">
+          <h2 id="chat-title">Чат</h2>
+          <button id="chat-close" class="ctl small" type="button" aria-label="Закрыть чат"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <p class="hint center">Ранние сообщения не показываются: чат не хранится</p>
+        <ul id="messages" role="log" aria-label="сообщения чата"></ul>
+        <p id="chat-hidden" class="warning" hidden>Ваши сообщения скрыты Спикером</p>
+        <p id="chat-hint" class="hint" role="status"></p>
+        <form id="chat-form">
+          <label class="visually-hidden" for="chat-text">Сообщение</label>
+          <input id="chat-text" class="field" type="text" autocomplete="off" maxlength="1000" placeholder="Сообщение всем участникам">
+          <button id="chat-send" class="ctl on" type="submit" aria-label="Отправить"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+        </form>
+      </aside>
+    </div>
+
+    <aside id="links" aria-labelledby="links-title" hidden>
+      <div class="panel-head">
+        <h2 id="links-title">Пригласить</h2>
+        <button id="links-close" class="ctl small" type="button" aria-label="Закрыть приглашение"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <label for="viewer-link">Ссылка зрителя</label>
+      <p class="hint">Смотреть, слушать и писать в чат.</p>
+      <div class="row">
+        <input id="viewer-link" class="field mono" readonly>
+        <button class="btn" type="button" data-copy="viewer-link">Копировать</button>
+        <button id="share-viewer" class="btn" type="button" hidden>Поделиться</button>
+      </div>
+      <label for="speaker-link">Ссылка спикера</label>
+      <p class="hint">Говорить, показывать экран и закончить Конференцию.</p>
+      <div class="row">
+        <input id="speaker-link" class="field mono" readonly>
+        <button class="btn" type="button" data-copy="speaker-link">Копировать</button>
+      </div>
+      <p class="warning">В ссылке спикера лежит ключ. Давайте её только Спикерам. Ссылка остаётся в истории браузера.</p>
+      <button id="end-links" class="btn danger" type="button">Закончить Конференцию для всех</button>
+    </aside>
+
+    <p id="no-screen" class="hint center" hidden>Этот браузер не умеет показывать экран, поэтому кнопки «Экран» нет</p>
+    <p id="viewer-note" class="hint center" hidden>Камера и микрофон — только у Спикеров</p>
+
+    <footer id="bar">
+      <button id="invite" class="btn" type="button" aria-label="Пригласить" hidden><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><span class="long">Пригласить</span></button>
+      <div class="group">
+        <div id="controls" class="group" hidden>
+          <button id="microphone" class="ctl toggle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+          <button id="camera" class="ctl toggle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg></button>
+          <div id="source" class="seg" role="group" aria-label="Что видят участники" hidden>
+            <button id="source-camera" type="button" aria-label="Камера"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg><span class="long">Камера</span></button>
+            <button id="source-screen" type="button" aria-label="Экран"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg><span class="long">Экран</span></button>
+          </div>
+        </div>
+        <button id="chat-toggle" class="ctl" type="button" aria-label="Чат" hidden><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span id="unread" class="dot" aria-hidden="true" hidden></span></button>
+        <button id="settings-open" class="ctl" type="button" aria-label="Настройки"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+        <button id="leave" class="ctl" type="button" aria-label="Выйти" hidden><svg class="icon" aria-hidden="true"><use href="#i-leave"/></svg></button>
+      </div>
+      <button id="end" class="btn danger" type="button" hidden>Закончить Конференцию</button>
+    </footer>
+  </section>
 </main>
-<footer><a href="THIRD-PARTY-NOTICES.txt">Лицензии сторонних библиотек</a></footer>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Настройки</h2>
+  <label for="settings-name">Имя</label>
+  <input id="settings-name" class="field" type="text" autocomplete="off" maxlength="64" placeholder="Гость">
+  <p class="hint">Новое имя увидят все участники. Имя не сохраняется.</p>
+  <div data-speaker>
+    <label for="settings-camera">Камера</label>
+    <select id="settings-camera" class="field"></select>
+    <label for="settings-microphone">Микрофон</label>
+    <select id="settings-microphone" class="field"></select>
+  </div>
+  <div id="sink-row">
+    <label for="settings-sink">Динамик</label>
+    <select id="settings-sink" class="field"></select>
+  </div>
+  <fieldset data-speaker>
+    <legend>Качество моего видео</legend>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="quality" value="720p" checked><span><b>720p</b><br>Чётче, больше трафика</span></label>
+      <label class="opt"><input type="radio" name="quality" value="360p"><span><b>360p</b><br>Для слабой сети</span></label>
+    </div>
+    <p class="hint">Хост не перекодирует видео: все участники получают то качество, которое вы отправляете.</p>
+  </fieldset>
+  <div class="actions">
+    <button id="settings-cancel" class="btn" type="button">Отмена</button>
+    <button id="settings-done" class="btn primary" type="button">Готово</button>
+  </div>
+</dialog>
+
+<dialog id="confirm-end" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">Закончить Конференцию?</h2>
+  <p>Конференция закончится для всех участников. Отменить это нельзя.</p>
+  <div class="actions">
+    <button id="confirm-end-no" class="btn" type="button">Отмена</button>
+    <button id="confirm-end-yes" class="btn danger" type="button">Закончить для всех</button>
+  </div>
+</dialog>
+
+<footer class="licenses"><a href="THIRD-PARTY-NOTICES.txt">Лицензии сторонних библиотек</a></footer>
 </body>
 </html>

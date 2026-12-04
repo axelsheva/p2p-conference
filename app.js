@@ -901,12 +901,12 @@ var Decoder = class {
     this.prefixCodePoint = prefixCodePoint;
     this.baseDecode = baseDecode;
   }
-  decode(text) {
-    if (typeof text === "string") {
-      if (text.codePointAt(0) !== this.prefixCodePoint) {
-        throw Error(`Unable to decode multibase string ${JSON.stringify(text)}, ${this.name} decoder only supports inputs prefixed with ${this.prefix}`);
+  decode(text2) {
+    if (typeof text2 === "string") {
+      if (text2.codePointAt(0) !== this.prefixCodePoint) {
+        throw Error(`Unable to decode multibase string ${JSON.stringify(text2)}, ${this.name} decoder only supports inputs prefixed with ${this.prefix}`);
       }
-      return this.baseDecode(text.slice(this.prefix.length));
+      return this.baseDecode(text2.slice(this.prefix.length));
     } else {
       throw Error("Can only multibase decode strings");
     }
@@ -970,7 +970,7 @@ function baseX({ name: name3, prefix, alphabet: alphabet2, caseInsensitive = fal
     prefix,
     name: name3,
     encode: encode7,
-    decode: (text) => coerce(decode8(text))
+    decode: (text2) => coerce(decode8(text2))
   });
 }
 function decode(string2, alphabetIdx, bitsPerChar, name3) {
@@ -2490,10 +2490,10 @@ function decodeDer(buf, context = { offset: 0 }) {
 function readLength(buf, context) {
   let length3 = 0;
   if ((buf[context.offset] & LONG_LENGTH_MASK) === LONG_LENGTH_MASK) {
-    const count = buf[context.offset] & LONG_LENGTH_BYTES_MASK;
+    const count2 = buf[context.offset] & LONG_LENGTH_BYTES_MASK;
     let str = "0x";
     context.offset++;
-    for (let i = 0; i < count; i++, context.offset++) {
+    for (let i = 0; i < count2; i++, context.offset++) {
       if (context.offset >= buf.byteLength) {
         throw new Error("invalid DER element length");
       }
@@ -2539,8 +2539,8 @@ function readInteger(buf, context) {
   return Uint8Array.from(vals);
 }
 function readObjectIdentifier(buf, context) {
-  const count = readLength(buf, context);
-  const finalOffset = context.offset + count;
+  const count2 = readLength(buf, context);
+  const finalOffset = context.offset + count2;
   const byte = buf[context.offset];
   context.offset++;
   let val1 = 0;
@@ -21797,15 +21797,15 @@ function pTimeout2(promise, options) {
 // node_modules/p-queue/dist/lower-bound.js
 function lowerBound(array, value2, comparator) {
   let first = 0;
-  let count = array.length;
-  while (count > 0) {
-    const step = Math.trunc(count / 2);
+  let count2 = array.length;
+  while (count2 > 0) {
+    const step = Math.trunc(count2 / 2);
     let it = first + step;
     if (comparator(array[it], value2) <= 0) {
       first = ++it;
-      count -= step + 1;
+      count2 -= step + 1;
     } else {
-      count = step;
+      count2 = step;
     }
   }
   return first;
@@ -21820,7 +21820,7 @@ var PriorityQueue2 = class {
   enqueue(run, options) {
     const { priority = 0, id } = options ?? {};
     const { size } = this;
-    const element = {
+    const element2 = {
       priority,
       id,
       run
@@ -21828,19 +21828,19 @@ var PriorityQueue2 = class {
     if (size === 0) {
       this.#queue.length = 0;
       this.#head = 0;
-      this.#queue.push(element);
+      this.#queue.push(element2);
       return;
     }
     if (this.#queue.at(-1).priority >= priority) {
-      this.#queue.push(element);
+      this.#queue.push(element2);
       return;
     }
     this.#compact();
-    const index = lowerBound(this.#queue, element, (a, b) => b.priority - a.priority);
-    this.#queue.splice(index, 0, element);
+    const index = lowerBound(this.#queue, element2, (a, b) => b.priority - a.priority);
+    this.#queue.splice(index, 0, element2);
   }
   setPriority(id, priority) {
-    const index = this.#queue.findIndex((element, index2) => index2 >= this.#head && element.id === id);
+    const index = this.#queue.findIndex((element2, index2) => index2 >= this.#head && element2.id === id);
     if (index === -1) {
       throw new ReferenceError(`No promise function with the id "${id}" exists in the queue.`);
     }
@@ -21848,14 +21848,14 @@ var PriorityQueue2 = class {
     this.enqueue(item.run, { priority, id });
   }
   remove(idOrRun) {
-    const index = this.#queue.findIndex((element, index2) => {
+    const index = this.#queue.findIndex((element2, index2) => {
       if (index2 < this.#head) {
         return false;
       }
       if (typeof idOrRun === "string") {
-        return element.id === idOrRun;
+        return element2.id === idOrRun;
       }
-      return element.run === idOrRun;
+      return element2.run === idOrRun;
     });
     if (index !== -1) {
       this.#queue.splice(index, 1);
@@ -21878,9 +21878,9 @@ var PriorityQueue2 = class {
   filter(options) {
     const result = [];
     for (let index = this.#head; index < this.#queue.length; index++) {
-      const element = this.#queue[index];
-      if (element.priority === options.priority) {
-        result.push(element.run);
+      const element2 = this.#queue[index];
+      if (element2.priority === options.priority) {
+        result.push(element2.run);
       }
     }
     return result;
@@ -22527,15 +22527,15 @@ var PQueue = class extends import_index8.default {
       }
       return;
     }
-    let count;
+    let count2;
     if (this.#strict) {
       const now = Date.now();
       this.#cleanupStrictTicks(now);
-      count = this.#getActiveTicksCount();
+      count2 = this.#getActiveTicksCount();
     } else {
-      count = this.#intervalCount;
+      count2 = this.#intervalCount;
     }
-    const shouldBeRateLimited = count >= this.#intervalCap;
+    const shouldBeRateLimited = count2 >= this.#intervalCap;
     if (shouldBeRateLimited !== previous) {
       this.#rateLimitedInInterval = shouldBeRateLimited;
       this.emit(shouldBeRateLimited ? "rateLimit" : "rateLimitCleared");
@@ -23759,9 +23759,9 @@ var DefaultConnectionManager = class {
               const key = `${stream.direction} ${stream.protocol ?? "unnegotiated"}`;
               streams[key] = (streams[key] ?? 0) + 1;
             }
-            for (const [protocol, count] of Object.entries(streams)) {
+            for (const [protocol, count2] of Object.entries(streams)) {
               allStreams[protocol] = allStreams[protocol] ?? [];
-              allStreams[protocol].push(count);
+              allStreams[protocol].push(count2);
             }
           }
         }
@@ -26082,15 +26082,20 @@ var AUDIO_MAX = 4096;
 var FRAME_MAX = VIDEO_MAX + 64;
 var KIND_VIDEO = 0;
 var KIND_AUDIO = 1;
+var NAME_MAX = 64;
+var CHAT_MAX = 1e3;
 var CREATE = 1;
 var JOIN = 2;
 var END = 3;
 var MEDIA = 4;
 var LIST = 5;
+var NAME = 6;
+var CHAT = 7;
+var HIDE = 8;
 var REFUSALS = {
   1: "Конференция не найдена (она кончилась или ссылка неверна)",
   2: "неверный ключ спикера",
-  3: "в Конференции уже 6 участников",
+  3: "нет свободных мест: в Конференции уже 6 участников или с вашего адреса вошло слишком много Зрителей конференции",
   4: "у Хоста уже наибольшее число Конференций",
   5: "предел отдачи Хоста",
   6: "слишком много новых Конференций с вашего адреса, подождите минуту",
@@ -26119,13 +26124,44 @@ var createMessage = () => frame(CREATE);
 var listMessage = () => frame(LIST);
 var joinMessage = (id, key) => frame(JOIN, fromHex(id), key ? fromHex(key) : new Uint8Array());
 var endMessage = (id, key) => frame(END, fromHex(id), fromHex(key));
-function mediaMessage(kind, key, captureMs, data) {
+function mediaMessage(kind, key, captureMs, data, screen = false) {
   const header = new Uint8Array(10);
   header[0] = kind;
-  header[1] = key ? 1 : 0;
+  header[1] = (key ? 1 : 0) | (screen ? 2 : 0);
   new DataView(header.buffer).setFloat64(2, captureMs);
   return frame(MEDIA, header, data);
 }
+var utf8 = new TextEncoder();
+var text = (bytes) => new TextDecoder().decode(bytes);
+function nameMessage(name3) {
+  let bytes = new Uint8Array();
+  for (const char of name3) {
+    const next = utf8.encode(new TextDecoder().decode(bytes) + char);
+    if (next.length > NAME_MAX) break;
+    bytes = next;
+  }
+  return frame(NAME, bytes);
+}
+function chatMessage(message2) {
+  const bytes = utf8.encode(message2);
+  return bytes.length && bytes.length <= CHAT_MAX ? frame(CHAT, bytes) : null;
+}
+function hideMessage(number) {
+  const bytes = new Uint8Array(4);
+  new DataView(bytes.buffer).setUint32(0, number);
+  return frame(HIDE, bytes);
+}
+var RateLimit = class {
+  #tokens = 5;
+  #at;
+  take(now = performance.now()) {
+    this.#tokens = Math.min(5, this.#tokens + (now - (this.#at ?? now)) / 1e3);
+    this.#at = now;
+    if (this.#tokens < 1) return false;
+    this.#tokens--;
+    return true;
+  }
+};
 function parseMessage(body) {
   const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
   const n = body.length;
@@ -26137,13 +26173,19 @@ function parseMessage(body) {
     case 3:
       return n === 2 ? { type: "refused", code: body[1] } : null;
     case 4:
-      return n >= 15 ? { type: "media", number: view.getUint32(1), kind: body[5], key: body[6] === 1, time: view.getFloat64(7), data: body.subarray(15) } : null;
+      return n >= 15 ? { type: "media", number: view.getUint32(1), kind: body[5], key: (body[6] & 1) !== 0, screen: (body[6] & 2) !== 0, time: view.getFloat64(7), data: body.subarray(15) } : null;
     case 5:
       return n === 5 ? { type: "left", number: view.getUint32(1) } : null;
     case 6:
       return n === 2 ? { type: "ended", code: body[1] } : null;
     case 7:
-      return { type: "hosts", hosts: parseHosts(new TextDecoder().decode(body.subarray(1))) };
+      return { type: "hosts", hosts: parseHosts(text(body.subarray(1))) };
+    case 8:
+      return n >= 6 && n <= 6 + NAME_MAX ? { type: "participant", number: view.getUint32(1), speaker: body[5] === 1, name: text(body.subarray(6)) } : null;
+    case 9:
+      return n >= 7 && n <= 6 + CHAT_MAX ? { type: "chat", number: view.getUint32(1), speaker: body[5] === 1, text: text(body.subarray(6)) } : null;
+    case 10:
+      return n === 5 ? { type: "hidden", number: view.getUint32(1) } : null;
     default:
       return null;
   }
@@ -26175,17 +26217,17 @@ var Deframer = class {
 };
 var toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 var fromHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (b) => parseInt(b, 16));
-function parseHostAddr(text) {
-  if (typeof text !== "string" || text.length > 256) return null;
+function parseHostAddr(text2) {
+  if (typeof text2 !== "string" || text2.length > 256) return null;
   let parts;
   try {
-    parts = multiaddr(text.trim()).getComponents();
+    parts = multiaddr(text2.trim()).getComponents();
   } catch {
     return null;
   }
   const names = parts.map((p) => p.name).join("/");
   if (!/^ip[46]\/udp\/webrtc-direct(\/certhash)+\/p2p$/.test(names)) return null;
-  return { addr: text.trim(), id: parts.at(-1).value };
+  return { addr: text2.trim(), id: parts.at(-1).value };
 }
 function parseHosts(json) {
   let list;
@@ -26260,18 +26302,29 @@ async function request(addr, message2) {
 
 // src/media.js
 var KEY_FRAME_MS = 2e3;
-var VIDEO_BITRATE = 25e5;
+var SCREEN_FRAME_MS = 100;
 var AUDIO_BITRATE = 48e3;
-async function startCamera(preview, send, busy, onError) {
-  const media = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
-  });
+var QUALITY = {
+  "720p": { long: 1280, short: 720, bitrate: 25e5 },
+  "360p": { long: 640, short: 360, bitrate: 6e5 }
+};
+function fit(width, height, { long, short }) {
+  const scale = Math.min(1, long / Math.max(width, height), short / Math.min(width, height));
+  const even = (v) => Math.max(2, Math.round(v * scale / 2) * 2);
+  return { width: even(width), height: even(height) };
+}
+var startCamera = async ({ deviceId, ...options }) => encodeVideo(await navigator.mediaDevices.getUserMedia({
+  video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, ...deviceId ? { deviceId: { exact: deviceId } } : {} }
+}), options);
+var startScreen = async (options) => encodeVideo(await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }), { ...options, screen: true });
+async function encodeVideo(media, { preview, send, busy, quality, onError, screen = false }) {
   let stopped = false;
   let lastKey = 0;
   let size = "";
-  let encoder;
+  let encoder, ticker;
   const stop2 = () => {
     stopped = true;
+    ticker?.terminate();
     media.getTracks().forEach((t) => t.stop());
     if (encoder && encoder.state !== "closed") encoder.close();
     if (preview.srcObject === media) {
@@ -26282,7 +26335,7 @@ async function startCamera(preview, send, busy, onError) {
   try {
     media.getTracks()[0].onended = () => {
       stop2();
-      onError(new Error("камера отключилась"));
+      onError(screen ? null : new Error("камера отключилась"));
     };
     encoder = new VideoEncoder({
       output: (chunk) => {
@@ -26292,7 +26345,7 @@ async function startCamera(preview, send, busy, onError) {
         }
         const data = new Uint8Array(chunk.byteLength);
         chunk.copyTo(data);
-        send(KIND_VIDEO, chunk.type === "key", chunk.timestamp / 1e3, data);
+        send(KIND_VIDEO, chunk.type === "key", chunk.timestamp / 1e3, data, screen);
       },
       error: (e) => {
         stop2();
@@ -26307,11 +26360,13 @@ async function startCamera(preview, send, busy, onError) {
     throw e;
   }
   const grab = () => {
-    const { videoWidth: width, videoHeight: height } = preview;
-    if (!width) return;
+    const { videoWidth, videoHeight } = preview;
+    if (!videoWidth) return;
+    const target = QUALITY[quality()];
+    const { width, height } = fit(videoWidth, videoHeight, target);
     if (size !== `${width}x${height}`) {
       size = `${width}x${height}`;
-      encoder.configure({ codec: "vp8", width, height, bitrate: VIDEO_BITRATE, framerate: 30, latencyMode: "realtime" });
+      encoder.configure({ codec: "vp8", width, height, bitrate: target.bitrate, framerate: 30, latencyMode: "realtime" });
       lastKey = 0;
     }
     if (encoder.encodeQueueSize > 2 || busy()) return;
@@ -26323,23 +26378,31 @@ async function startCamera(preview, send, busy, onError) {
     frame2.close();
   };
   const tick = () => {
-    if (stopped) return;
+    if (stopped) return false;
     try {
       grab();
     } catch (e) {
       stop2();
       onError(e);
-      return;
+      return false;
     }
-    schedule();
+    return true;
   };
-  const schedule = () => preview.requestVideoFrameCallback ? preview.requestVideoFrameCallback(tick) : setTimeout(tick, 33);
+  if (screen) {
+    ticker = new Worker("tick.js");
+    ticker.onmessage = tick;
+    ticker.postMessage(SCREEN_FRAME_MS);
+    return stop2;
+  }
+  const schedule = () => preview.requestVideoFrameCallback ? preview.requestVideoFrameCallback(() => tick() && schedule()) : setTimeout(() => tick() && schedule(), 33);
   schedule();
   return stop2;
 }
 var worklets = /* @__PURE__ */ new WeakMap();
-async function startMicrophone(context, send, onError) {
-  const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+async function startMicrophone({ context, deviceId, send, onError }) {
+  const media = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, ...deviceId ? { deviceId: { exact: deviceId } } : {} }
+  });
   let encoder, source, tap;
   const stop2 = () => {
     media.getTracks().forEach((t) => t.stop());
@@ -26405,20 +26468,17 @@ var RemoteSpeaker = class {
   #chunks = 0;
   #failed = false;
   #onError;
-  constructor(context, number, onError) {
+  #own = [];
+  constructor(context, tile, number, onError) {
     this.#context = context;
     this.#onError = (e) => {
       if (!this.#failed) onError(e);
       this.#failed = true;
     };
-    this.element = document.createElement("figure");
-    this.element.className = "speaker no-video";
-    this.element.dataset.speaker = number;
+    this.element = tile;
     this.canvas = document.createElement("canvas");
     this.canvas.width = 640;
     this.canvas.height = 360;
-    const caption = document.createElement("figcaption");
-    caption.textContent = `Спикер ${number}`;
     const off = document.createElement("span");
     off.className = "off";
     off.textContent = "камера выключена";
@@ -26426,10 +26486,13 @@ var RemoteSpeaker = class {
     this.meter.max = 1;
     this.meter.value = 0;
     this.meter.setAttribute("aria-label", `уровень звука Спикера ${number}`);
-    caption.append(" ", off, " ", this.meter);
-    this.element.append(this.canvas, caption);
+    this.#own = [this.canvas, off, this.meter];
+    tile.classList.add("speaker", "no-video");
+    tile.prepend(this.canvas);
+    tile.querySelector(".nameplate").append(off, this.meter);
   }
-  video({ key, data }) {
+  video({ key, screen, data }) {
+    this.element.classList.toggle("screen", screen);
     if (!this.#video || this.#video.state === "closed") {
       this.#video = new VideoDecoder({
         output: (frame2) => {
@@ -26495,52 +26558,192 @@ var RemoteSpeaker = class {
   check() {
     if (Date.now() - this.#lastVideo > 3e3 && !this.element.classList.contains("no-video")) {
       this.element.classList.add("no-video");
+      this.element.classList.remove("screen");
       this.canvas.getContext("2d").clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
+    this.element.classList.toggle("talk", this.meter.value > 0.05);
     this.meter.value = this.meter.value < 0.01 ? 0 : this.meter.value * 0.5;
   }
   close() {
     for (const decoder of [this.#video, this.#audio]) {
       if (decoder && decoder.state !== "closed") decoder.close();
     }
-    this.element.remove();
+    this.#own.forEach((e) => e.remove());
+    this.element.classList.remove("speaker", "no-video", "screen", "talk");
   }
 };
 
+// src/ui.js
+var $ = (id) => document.getElementById(id);
+function element(tag, className, text2) {
+  const out = document.createElement(tag);
+  if (className) out.className = className;
+  if (text2 !== void 0) out.textContent = text2;
+  return out;
+}
+function icon(name3) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#i-${name3}`);
+  svg.append(use);
+  return svg;
+}
+var roleName = (speaker) => speaker ? "Спикер" : "Зритель конференции";
+function badge(speaker) {
+  const out = element("span", `badge ${speaker ? "b-speaker" : "b-viewer"}`);
+  out.setAttribute("role", "img");
+  out.setAttribute("aria-label", roleName(speaker));
+  const word = element("span", "word", roleName(speaker));
+  word.setAttribute("aria-hidden", "true");
+  out.append(icon(speaker ? "mic" : "eye"), word);
+  return out;
+}
+var NOTICES_MAX = 20;
+function add2(item) {
+  $("log").append(item);
+  while ($("log").children.length > NOTICES_MAX) $("log").firstChild.remove();
+}
+var log2 = (text2) => add2(element("li", "line", text2));
+var TAGS = { error: "Ошибка", warn: "Внимание", info: "Сведения" };
+function notice(kind, title, text2, action, onAction) {
+  for (const item2 of [...$("log").children]) {
+    if (item2.dataset.title === title && item2.dataset.text === text2) item2.remove();
+  }
+  const item = element("li", `card ${kind}`);
+  item.dataset.title = title;
+  item.dataset.text = text2;
+  item.append(element("span", "tag", TAGS[kind]), element("h2", "", title), element("p", "", text2));
+  const close = element("button", "close");
+  close.type = "button";
+  close.setAttribute("aria-label", `Скрыть: ${title}`);
+  close.append(icon("close"));
+  close.onclick = () => item.remove();
+  item.append(close);
+  if (action) {
+    const button = element("button", "btn", action);
+    button.type = "button";
+    button.onclick = () => {
+      item.remove();
+      onAction();
+    };
+    item.append(button);
+  }
+  add2(item);
+}
+function dismiss(title) {
+  for (const item of [...$("log").children]) {
+    if (item.dataset.title === title) item.remove();
+  }
+}
+
+// src/chat.js
+var MESSAGES_MAX = 200;
+var unread = 0;
+function showChat(open) {
+  $("chat").hidden = !open;
+  $("chat-toggle").setAttribute("aria-pressed", String(open));
+  if (open) count(0);
+}
+function count(n) {
+  unread = n;
+  $("unread").textContent = n ? String(n) : "";
+  $("unread").hidden = !n;
+  $("chat-toggle").setAttribute("aria-label", n ? `Чат, новых сообщений: ${n}` : "Чат");
+}
+function append(item) {
+  const list = $("messages");
+  list.append(item);
+  while (list.children.length > MESSAGES_MAX) list.firstChild.remove();
+  list.scrollTop = list.scrollHeight;
+}
+function addMessage({ number, speaker, name: name3, text: text2, mine, onHide }) {
+  const item = element("li", mine ? "msg mine" : "msg");
+  item.dataset.number = number;
+  const meta = element("div", "meta");
+  meta.append(element("span", "who", mine ? `${name3} (вы)` : name3), badge(speaker), element("span", "num", `#${number}`));
+  if (onHide) {
+    const menu = element("details", "menu");
+    const summary = element("summary");
+    summary.setAttribute("aria-label", `Действия с участником #${number}`);
+    summary.append(icon("more"));
+    const hide = element("button", "btn", `Скрыть сообщения участника #${number}`);
+    hide.type = "button";
+    hide.onclick = () => {
+      menu.open = false;
+      onHide(number);
+    };
+    menu.append(summary, hide, element("p", "hint", "Хост перестанет пересылать его сообщения всем, пока он в Конференции."));
+    meta.append(menu);
+  }
+  item.append(meta, element("div", "text", text2));
+  append(item);
+  if (!mine && $("chat").hidden) count(unread + 1);
+}
+function removeMessages(number) {
+  for (const item2 of [...$("messages").children]) {
+    if (item2.dataset.number === String(number)) item2.remove();
+  }
+  const item = element("li", "msg removed", `Сообщения участника #${number} скрыты Спикером`);
+  item.dataset.number = number;
+  append(item);
+}
+function clearChat() {
+  $("messages").textContent = "";
+  $("chat-text").value = "";
+  $("chat-hidden").hidden = true;
+  $("chat-hint").textContent = "";
+  showChat(false);
+  count(0);
+}
+
 // src/main.js
 var JOIN_MS = 15e3;
-var SPEAKERS_MAX = 6;
-var $ = (id) => document.getElementById(id);
-function log2(text, error = false) {
-  const item = document.createElement("li");
-  item.textContent = text;
-  if (error) item.className = "error";
-  $("log").append(item);
-  while ($("log").children.length > 20) $("log").firstChild.remove();
-}
-var fail = (text) => log2(text, true);
+var SIGNAL_MS = 3e3;
+var PARTICIPANTS_MAX = 6;
+var SLOW = "Не чаще 1 сообщения в секунду: подождите.";
+var UNSUPPORTED = "Хост не поддерживает чат и экран";
+var LOCAL = /^\/ip4\/(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^\/ip6\/(::1\/|f[cd]|fe80)/i;
+var LAN = "Chrome просит доступ к локальной сети";
+var fail = (text2, title = "Не получилось") => notice("error", title, text2);
 var reason = (e) => e?.message || e?.name || String(e);
+var goHome = () => location.assign(location.pathname);
+var wide = () => matchMedia("(min-width: 900px)").matches;
+async function warnLocalNetwork(addr) {
+  if (!LOCAL.test(addr)) return;
+  try {
+    const status = await navigator.permissions.query({ name: "local-network-access" });
+    if (status.state !== "prompt") return;
+  } catch {
+    return;
+  }
+  notice("warn", LAN, "Хост в вашей сети. Нажмите «Разрешить» в окне браузера, иначе соединения не будет.");
+}
 async function entryNode() {
   const response = await fetch("config.json", { cache: "no-cache" });
   if (!response.ok) throw new Error(`config.json: HTTP ${response.status}`);
   return parseHostAddr((await response.json()).entryNode);
 }
+var stateError = (state, text2) => Object.assign(new Error(text2), { state });
 async function findHosts(manual) {
   if (manual) {
     const host = parseHostAddr(manual);
-    if (!host) throw new Error("неверный адрес Хоста: нужен /ip4/…/udp/…/webrtc-direct/certhash/…/p2p/…");
+    if (!host) throw stateError("Неверный адрес Хоста", "неверный адрес Хоста: нужен /ip4/…/udp/…/webrtc-direct/certhash/…/p2p/…");
     return [{ addrs: [host.addr] }];
   }
   const entry = await entryNode();
-  if (!entry) throw new Error("адрес входного Узла ещё не настроен: впишите адрес Хоста конференции");
+  if (!entry) throw stateError("Хостов не найдено", "адрес входного Узла ещё не настроен: впишите адрес Хоста конференции");
   log2("Спрашиваю входной Узел о Хостах конференции…");
   let reply;
   try {
+    await warnLocalNetwork(entry.addr);
     reply = await request(entry.addr, listMessage());
+    dismiss(LAN);
   } catch (e) {
-    throw new Error(`нет связи с входным Узлом (${reason(e)}): впишите адрес Хоста конференции`);
+    throw stateError("Хостов не найдено", `нет связи с входным Узлом (${reason(e)}): впишите адрес Хоста конференции`);
   }
-  if (reply.type !== "hosts" || !reply.hosts.length) throw new Error("входной Узел не знает ни одного Хоста конференции");
+  if (reply.type !== "hosts" || !reply.hosts.length) throw stateError("Хостов не найдено", "входной Узел не знает ни одного Хоста конференции");
   return reply.hosts;
 }
 async function create2() {
@@ -26550,9 +26753,11 @@ async function create2() {
       log2(`Соединяюсь с Хостом ${addr}`);
       let reply;
       try {
+        await warnLocalNetwork(addr);
         reply = await request(addr, createMessage());
+        dismiss(LAN);
       } catch (e) {
-        fail(`Нет связи с Хостом: ${reason(e)}`);
+        fail(`Нет связи с Хостом: ${reason(e)}`, "Нет связи с Хостом");
         if (e.connected) break;
         continue;
       }
@@ -26560,185 +26765,537 @@ async function create2() {
         location.hash = new URL(makeLink(location.href, addr, reply.id, reply.key)).hash;
         return;
       }
-      fail(`Хост отказал: ${reply.type === "refused" ? refusalText(reply.code) : "неожиданный ответ"}`);
+      fail(`Хост отказал: ${reply.type === "refused" ? refusalText(reply.code) : "неожиданный ответ"}`, "Хост отказал");
       break;
     }
   }
   throw new Error("ни один Хост не создал Конференцию");
 }
-function room({ host, id, key }) {
-  $("room").hidden = false;
-  $("host").textContent = host;
-  $("join").textContent = key ? "Войти Спикером" : "Смотреть и слушать";
-  if (key) {
-    $("links").hidden = false;
-    $("viewer-link").value = makeLink(location.href, host, id);
-    $("speaker-link").value = makeLink(location.href, host, id, key);
-    $("end").hidden = false;
-  }
-  let context, stream, answer;
-  const speakers = /* @__PURE__ */ new Map();
-  const send = (kind, keyFrame, time, data) => {
-    if (stream?.status !== "open") return;
+function toggle(button, on, off, start3) {
+  let stop2, attempt = 0;
+  const set = (value2) => {
+    stop2 = value2;
+    button.setAttribute("aria-pressed", String(Boolean(value2)));
+    button.setAttribute("aria-label", value2 ? off : on);
+    button.title = value2 ? off : on;
+  };
+  const turnOn = async () => {
+    if (stop2) return;
+    button.disabled = true;
+    const mine = ++attempt;
     try {
-      stream.send(mediaMessage(kind, keyFrame, time, data));
+      const started = await start3(() => set());
+      if (mine === attempt) set(started);
+      else started();
+    } catch (e) {
+      if (mine === attempt) fail(`${on}: не получилось (${reason(e)})`);
+    }
+    if (mine === attempt) button.disabled = false;
+  };
+  const turnOff = () => {
+    attempt++;
+    stop2?.();
+    set();
+    button.disabled = false;
+  };
+  button.onclick = () => stop2 ? turnOff() : turnOn();
+  set();
+  return { turnOn, turnOff, on: () => Boolean(stop2) };
+}
+function room({ host, id, key }) {
+  const speaker = Boolean(key);
+  let context, stream, answer, probe, me, nameTimer, limit;
+  let joined = false;
+  let signal = false;
+  let ended = false;
+  let leaving = false;
+  let linksOpen = false;
+  let name3 = "";
+  let quality = "720p";
+  const devices = { camera: "", microphone: "", sink: "" };
+  const participants = /* @__PURE__ */ new Map();
+  const tiles = /* @__PURE__ */ new Map();
+  const audio = () => {
+    context ??= new AudioContext();
+    if (devices.sink) context.setSinkId(devices.sink).catch((e) => fail(`Динамик не выбран: ${reason(e)}`));
+    return context;
+  };
+  const display = (number) => participants.get(number)?.name || (participants.has(number) ? `Гость ${number}` : `Спикер ${number}`);
+  const render = () => {
+    const room2 = $("room");
+    room2.classList.toggle("joined", joined);
+    $("lobby").hidden = joined || ended;
+    $("stage").hidden = !joined;
+    $("bar").hidden = ended;
+    $("preview-box").hidden = !speaker;
+    $("controls").hidden = !speaker;
+    $("source").hidden = !(joined && speaker && signal && navigator.mediaDevices?.getDisplayMedia);
+    $("no-screen").hidden = !(joined && speaker && signal && !navigator.mediaDevices?.getDisplayMedia);
+    $("chat-toggle").hidden = !(joined && signal);
+    $("leave").hidden = !joined;
+    $("invite").hidden = !(joined && speaker);
+    $("links").hidden = !speaker || ended || joined && !linksOpen;
+    $("end").hidden = !speaker;
+    $("end-links").hidden = !(speaker && joined);
+    $("viewer-note").hidden = !(joined && !speaker);
+    $("page-note").textContent = speaker ? "Публичная · Хост видит видео, звук и чат" : joined ? "Вы — Зритель конференции" : "Публичная · без сквозного шифрования";
+    $("count").hidden = !(joined && signal);
+    $("count").textContent = `${participants.size} из ${PARTICIPANTS_MAX}`;
+  };
+  const send = (kind, keyFrame, time, data, screen2) => {
+    if (!joined || stream?.status !== "open") return;
+    try {
+      stream.send(mediaMessage(kind, keyFrame, time, data, screen2));
     } catch (e) {
       fail(`${kind === KIND_VIDEO ? "Видео" : "Звук"} не отправлено: ${reason(e)}`);
       stream.abort(e);
     }
   };
-  const toggle = (button, on, off, start3) => {
-    let stop2, attempt = 0;
-    const set = (value2) => {
-      stop2 = value2;
-      button.setAttribute("aria-pressed", String(Boolean(value2)));
-      button.textContent = value2 ? off : on;
-    };
-    button.onclick = async () => {
-      if (stop2) {
-        stop2();
-        set();
-        return;
-      }
-      button.disabled = true;
-      const mine = ++attempt;
-      try {
-        const started = await start3(() => set());
-        if (mine === attempt) set(started);
-        else started();
-      } catch (e) {
-        if (mine === attempt) fail(`${on}: не получилось (${reason(e)})`);
-      }
-      if (mine === attempt) button.disabled = false;
-    };
-    return () => {
-      attempt++;
-      stop2?.();
-      set();
-      button.disabled = false;
-    };
-  };
-  const stopCamera = toggle($("camera"), "Включить камеру", "Выключить камеру", (stopped) => startCamera($("preview"), send, () => stream?.writableNeedsDrain, (e) => {
-    stopped();
-    fail(`Камера остановлена: ${reason(e)}`);
-  }));
-  const stopMicrophone = toggle($("microphone"), "Включить микрофон", "Выключить микрофон", (stopped) => startMicrophone(context, send, (e) => {
-    stopped();
-    fail(`Микрофон остановлен: ${reason(e)}`);
-  }));
-  const speaker = (number) => {
-    let one = speakers.get(number);
-    if (!one && speakers.size < SPEAKERS_MAX) {
-      one = new RemoteSpeaker(context, number, (e) => fail(`Не удалось декодировать Спикера ${number}: ${reason(e)}`));
-      speakers.set(number, one);
-      $("speakers").append(one.element);
+  const control = (bytes) => {
+    if (!signal || stream?.status !== "open") return false;
+    if (!limit.take()) {
+      $("chat-hint").textContent = SLOW;
+      return false;
     }
+    stream.send(bytes);
+    $("chat-hint").textContent = "";
+    return true;
+  };
+  const sendName = () => {
+    clearTimeout(nameTimer);
+    if (!control(nameMessage(name3)) && signal) nameTimer = setTimeout(sendName, 1e3);
+  };
+  const capture = {
+    preview: $("preview"),
+    send,
+    busy: () => stream?.writableNeedsDrain,
+    quality: () => quality
+  };
+  const camera = toggle($("camera"), "Включить камеру", "Выключить камеру", (stopped) => {
+    endScreen(false);
+    return startCamera({
+      ...capture,
+      deviceId: devices.camera,
+      onError: (e) => {
+        stopped();
+        fail(`Камера остановлена: ${reason(e)}`);
+      }
+    });
+  });
+  const microphone = toggle($("microphone"), "Включить микрофон", "Выключить микрофон", (stopped) => startMicrophone({
+    context: audio(),
+    deviceId: devices.microphone,
+    send,
+    onError: (e) => {
+      stopped();
+      fail(`Микрофон остановлен: ${reason(e)}`);
+    }
+  }));
+  let screen, cameraBefore = false, screenAttempt = 0;
+  const showSource = () => {
+    $("source-screen").setAttribute("aria-pressed", String(Boolean(screen)));
+    $("source-camera").setAttribute("aria-pressed", String(!screen));
+    $("screen-banner").hidden = !screen;
+    $("preview").closest(".tile")?.classList.toggle("screen", Boolean(screen));
+  };
+  function endScreen(resume = true) {
+    screenAttempt++;
+    const was = cameraBefore;
+    cameraBefore = false;
+    screen?.();
+    screen = void 0;
+    showSource();
+    if (resume && was) camera.turnOn();
+  }
+  $("source-camera").onclick = () => endScreen();
+  $("stop-screen").onclick = () => endScreen();
+  $("source-screen").onclick = async () => {
+    if (screen) return;
+    const before = camera.on();
+    camera.turnOff();
+    cameraBefore = before;
+    const mine = ++screenAttempt;
+    try {
+      const stop2 = await startScreen({
+        ...capture,
+        onError: (e) => {
+          endScreen();
+          if (e) fail(`Показ экрана остановлен: ${reason(e)}`);
+        }
+      });
+      if (mine !== screenAttempt) return stop2();
+      screen = stop2;
+      showSource();
+    } catch (e) {
+      if (mine !== screenAttempt) return;
+      if (e.name !== "NotAllowedError") fail(`Не удалось показать экран: ${reason(e)}`);
+      endScreen();
+    }
+  };
+  const tile = (number) => {
+    let one = tiles.get(number);
+    if (one) return one;
+    const figure = element("figure", number === me ? "tile me" : "tile");
+    figure.dataset.number = number;
+    const caption = element("figcaption", "nameplate");
+    caption.append(element("span", "label"));
+    figure.append(element("div", "avatar"), caption);
+    one = { element: figure, media: null };
+    tiles.set(number, one);
+    $("speakers").append(figure);
     return one;
   };
-  setInterval(() => speakers.forEach((s2) => s2.check()), 1e3);
+  const label = (number) => {
+    const one = tiles.get(number);
+    if (!one) return;
+    const who = display(number);
+    const info = participants.get(number);
+    one.element.querySelector(".avatar").textContent = who.slice(0, 1).toUpperCase();
+    const parts = [element("span", "who", number === me ? `${who} (вы)` : who)];
+    if (info) parts.push(badge(info.speaker), element("span", "num", `#${number}`));
+    if (info?.hidden) {
+      const mark = icon("hidden");
+      mark.setAttribute("role", "img");
+      mark.setAttribute("aria-label", "Сообщения скрыты Спикером");
+      mark.removeAttribute("aria-hidden");
+      parts.push(mark);
+    }
+    one.element.querySelector(".label").replaceChildren(...parts);
+  };
+  const media = (number) => {
+    const known = tiles.get(number);
+    if (known?.media) return known.media;
+    if ([...tiles.values()].filter((t) => t.media).length >= PARTICIPANTS_MAX) return;
+    const one = tile(number);
+    one.media = new RemoteSpeaker(audio(), one.element, number, (e) => fail(`Не удалось декодировать Спикера ${number}: ${reason(e)}`));
+    label(number);
+    return one.media;
+  };
+  setInterval(() => tiles.forEach((t) => t.media?.check()), 1e3);
+  const unsupported = () => {
+    clearTimeout(probe);
+    probe = void 0;
+    notice("warn", UNSUPPORTED, "Звонок работает как раньше: видео и звук. Имён, чата и показа экрана у этого Хоста нет.");
+  };
+  const participant = (message2) => {
+    const { number } = message2;
+    if (!participants.has(number) && participants.size >= PARTICIPANTS_MAX) return;
+    const first = !signal && number === me;
+    if (first) {
+      signal = true;
+      clearTimeout(probe);
+      dismiss(UNSUPPORTED);
+      showChat(wide());
+    }
+    participants.set(number, { ...participants.get(number), speaker: message2.speaker, name: message2.name });
+    tile(number);
+    label(number);
+    render();
+    if (first && name3) sendName();
+  };
+  const hide = (number) => control(hideMessage(number));
+  const chat = (message2) => {
+    const { number } = message2;
+    if (participants.get(number)?.hidden) return;
+    addMessage({
+      number,
+      speaker: message2.speaker,
+      name: participants.get(number)?.name || `Гость ${number}`,
+      text: message2.text,
+      mine: number === me,
+      onHide: speaker && number !== me ? hide : void 0
+    });
+  };
+  const hidden = (number) => {
+    if (number === me) {
+      $("chat-hidden").hidden = false;
+      return;
+    }
+    const info = participants.get(number);
+    if (info) info.hidden = true;
+    label(number);
+    if ([...$("messages").children].some((m2) => m2.dataset.number === String(number))) removeMessages(number);
+    if (speaker) {
+      notice("info", "Сообщения участника скрыты", `Хост больше не пересылает сообщения участника #${number}. Если он войдёт снова, это новый участник.`);
+    }
+  };
+  const left = (number) => {
+    const one = tiles.get(number);
+    one?.media?.close();
+    one?.element.remove();
+    tiles.delete(number);
+    participants.delete(number);
+    render();
+  };
   const leave = () => {
     clearTimeout(answer);
-    stopCamera();
-    stopMicrophone();
-    $("controls").hidden = true;
-    speakers.forEach((s2) => s2.close());
-    speakers.clear();
+    clearTimeout(probe);
+    clearTimeout(nameTimer);
+    endScreen(false);
+    camera.turnOff();
+    microphone.turnOff();
+    $("preview-box").prepend($("preview"));
+    tiles.forEach((t) => t.media?.close());
+    tiles.clear();
+    participants.clear();
+    $("speakers").textContent = "";
     context?.close();
-    context = stream = void 0;
-    $("join").hidden = false;
+    context = stream = me = probe = void 0;
+    joined = signal = leaving = linksOpen = false;
+    clearChat();
+    dismiss(UNSUPPORTED);
     $("join").disabled = false;
+    render();
+  };
+  const finish = (text2) => {
+    ended = true;
+    notice("info", "Конференция закончилась", text2, "Создать новую", goHome);
+    render();
   };
   const participate = async () => {
-    context = new AudioContext();
-    await context.resume();
+    await audio().resume();
     log2("Соединяюсь с Хостом конференции…");
+    await warnLocalNetwork(host);
     stream = await openStream(host);
+    dismiss(LAN);
+    limit = new RateLimit();
     stream.send(joinMessage(id, key));
     const silent = stream;
     answer = setTimeout(() => silent.abort(new Error("Хост не ответил")), JOIN_MS);
-    let joined = false;
     for await (const message2 of messages2(stream)) {
       switch (message2.type) {
         case "joined":
           clearTimeout(answer);
           joined = true;
+          me = message2.number;
           log2(message2.speaker ? "Вы в Конференции: Спикер" : "Вы в Конференции: Зритель конференции");
-          $("join").hidden = true;
-          $("controls").hidden = !message2.speaker;
+          tile(me).element.prepend($("preview"));
+          label(me);
+          probe = setTimeout(unsupported, SIGNAL_MS);
+          render();
           break;
         case "refused":
           if (joined && message2.code === UPLOAD_REFUSAL) {
-            fail("Хост не принял ваше видео: предел отдачи Хоста. Звук работает.");
+            notice("warn", "Видео идёт с перебоями. Звук работает", "Хост не принял ваше видео: предел отдачи Хоста. Звук работает.");
             break;
           }
-          fail(`Хост отказал: ${refusalText(message2.code)}`);
+          fail(`Хост отказал: ${refusalText(message2.code)}`, message2.code === 3 ? "Нет свободных мест" : "Хост отказал");
           return;
         case "media": {
-          const from3 = speaker(message2.number);
+          if (!signal && probe !== void 0) unsupported();
+          const from3 = media(message2.number);
           if (message2.kind === KIND_VIDEO) from3?.video(message2);
           else from3?.audio(message2);
           break;
         }
+        case "participant":
+          if (joined) participant(message2);
+          break;
+        case "chat":
+          if (signal) chat(message2);
+          break;
+        case "hidden":
+          if (signal) hidden(message2.number);
+          break;
         case "left":
-          speakers.get(message2.number)?.close();
-          speakers.delete(message2.number);
+          left(message2.number);
           break;
         case "ended":
-          fail(`Конференция закончена: ${endText(message2.code)}`);
+          finish(`Конференция закончена: ${endText(message2.code)}`);
           return;
       }
     }
-    fail("Соединение с Хостом закрыто");
+    if (!leaving) notice("error", "Нет связи с Хостом", "Соединение с Хостом закрыто", "Повторить", () => $("join").click());
   };
   $("join").onclick = async () => {
     $("join").disabled = true;
+    name3 = $("name").value.trim();
     try {
       await participate();
     } catch (e) {
-      fail(`Ошибка соединения с Хостом: ${reason(e)}`);
+      if (!leaving) {
+        const title = reason(e) === "Хост не ответил" ? "Хост не ответил за 15 с" : "Нет связи с Хостом";
+        notice("error", title, `Ошибка соединения с Хостом: ${reason(e)}`, "Повторить", () => $("join").click());
+      }
     }
+    if (leaving) log2("Вы вышли из Конференции");
+    dismiss(LAN);
     stream?.close().catch(() => {
     });
     leave();
   };
-  $("end").onclick = async () => {
-    if (!confirm("Закончить Конференцию для всех участников?")) return;
+  $("leave").onclick = () => {
+    const current = stream;
+    leaving = true;
+    current?.close().catch(() => {
+    });
+    setTimeout(() => current?.status === "open" && current.abort(new Error("выход")), 2e3);
+  };
+  $("end").onclick = $("end-links").onclick = () => $("confirm-end").showModal();
+  $("confirm-end-no").onclick = () => $("confirm-end").close();
+  $("confirm-end-yes").onclick = async () => {
+    $("confirm-end").close();
     try {
       const reply = await request(host, endMessage(id, key));
-      if (reply.type === "refused") fail(`Хост отказал: ${refusalText(reply.code)}`);
-      else if (reply.type === "ended") log2("Хост закончил Конференцию по вашей команде");
+      if (reply.type === "refused") fail(`Хост отказал: ${refusalText(reply.code)}`, "Хост отказал");
+      else if (reply.type === "ended") {
+        log2("Хост закончил Конференцию по вашей команде");
+        if (!joined) finish(`Конференция закончена: ${endText(reply.code)}`);
+      }
     } catch (e) {
-      fail(`Не удалось закончить Конференцию: ${reason(e)}`);
+      fail(`Не удалось закончить Конференцию: ${reason(e)}`, "Нет связи с Хостом");
     }
   };
+  $("chat-toggle").onclick = () => {
+    linksOpen = false;
+    showChat($("chat").hidden);
+    render();
+  };
+  $("chat-close").onclick = () => showChat(false);
+  $("invite").onclick = () => {
+    linksOpen = !linksOpen;
+    if (linksOpen) showChat(false);
+    render();
+  };
+  $("links-close").onclick = () => {
+    linksOpen = false;
+    render();
+  };
+  $("chat-form").onsubmit = (event) => {
+    event.preventDefault();
+    const text2 = $("chat-text").value.trim();
+    if (!text2) return;
+    const bytes = chatMessage(text2);
+    if (!bytes) {
+      $("chat-hint").textContent = "Сообщение длиннее 1000 байтов (около 500 русских букв): сократите.";
+    } else if (control(bytes)) {
+      $("chat-text").value = "";
+    }
+  };
+  settings({
+    speaker,
+    devices,
+    current: () => ({ name: joined ? name3 : $("name").value.trim(), quality }),
+    apply: async (next) => {
+      quality = next.quality;
+      if (next.name !== (joined ? name3 : $("name").value.trim())) {
+        name3 = next.name;
+        $("name").value = name3;
+        if (joined && signal) sendName();
+      }
+      for (const [kind, device] of [["camera", camera], ["microphone", microphone]]) {
+        if (next[kind] !== void 0 && next[kind] !== devices[kind]) {
+          devices[kind] = next[kind];
+          if (device.on()) {
+            device.turnOff();
+            await device.turnOn();
+          }
+        }
+      }
+      if (next.sink !== void 0 && next.sink !== devices.sink) {
+        devices.sink = next.sink;
+        await context?.setSinkId(next.sink).catch((e) => fail(`Динамик не выбран: ${reason(e)}`));
+      }
+    }
+  });
+  $("room").hidden = false;
+  $("host").textContent = host;
+  $("room-id").hidden = false;
+  $("room-id").textContent = `${id.slice(0, 4)}…${id.slice(-4)}`;
+  $("role-badge").textContent = speaker ? "Ссылка спикера" : "Ссылка зрителя";
+  $("lobby-title").textContent = speaker ? "Готовы войти?" : "Вход в Конференцию";
+  $("lobby-text").textContent = speaker ? "Камера и микрофон при входе выключены, пока вы их не включите." : "Вы сможете смотреть, слушать и писать в чат.";
+  $("join").textContent = speaker ? "Войти Спикером" : "Смотреть и слушать";
+  if (speaker) {
+    $("viewer-link").value = makeLink(location.href, host, id);
+    $("speaker-link").value = makeLink(location.href, host, id, key);
+  }
+  showSource();
+  render();
+}
+function settings({ speaker, devices, current, apply }) {
+  const sinks = "setSinkId" in AudioContext.prototype;
+  const fill = (select2, list, kind, word, chosen) => {
+    const options = [new Option("По умолчанию", "")];
+    list.filter((d2) => d2.kind === kind && d2.deviceId && d2.deviceId !== "default").forEach((d2, i) => options.push(new Option(d2.label || `${word} ${i + 1}`, d2.deviceId)));
+    select2.replaceChildren(...options);
+    select2.value = chosen;
+  };
+  $("settings-open").onclick = async () => {
+    const { name: name3, quality } = current();
+    $("settings-name").value = name3;
+    for (const radio of document.querySelectorAll("input[name=quality]")) radio.checked = radio.value === quality;
+    for (const row of document.querySelectorAll("[data-speaker]")) row.hidden = !speaker;
+    $("sink-row").hidden = !sinks;
+    const list = await navigator.mediaDevices?.enumerateDevices() ?? [];
+    fill($("settings-camera"), list, "videoinput", "Камера", devices.camera);
+    fill($("settings-microphone"), list, "audioinput", "Микрофон", devices.microphone);
+    fill($("settings-sink"), list, "audiooutput", "Динамик", devices.sink);
+    $("settings").showModal();
+  };
+  $("settings-cancel").onclick = () => $("settings").close();
+  $("settings-done").onclick = async () => {
+    $("settings").close();
+    await apply({
+      name: $("settings-name").value.trim(),
+      quality: document.querySelector("input[name=quality]:checked").value,
+      camera: speaker ? $("settings-camera").value : void 0,
+      microphone: speaker ? $("settings-microphone").value : void 0,
+      sink: sinks ? $("settings-sink").value : void 0
+    });
+  };
+}
+async function copy(button) {
+  const field = $(button.dataset.copy);
+  try {
+    await navigator.clipboard.writeText(field.value);
+    log2("Ссылка скопирована");
+    button.textContent = "Скопировано";
+    setTimeout(() => {
+      button.textContent = "Копировать";
+    }, 2e3);
+  } catch {
+    field.select();
+    notice("info", "Скопировать не удалось", "Не удалось скопировать: выделите ссылку и скопируйте вручную. Поле выделилось само.");
+  }
 }
 function start2() {
   window.addEventListener("hashchange", () => location.reload());
   window.addEventListener("unhandledrejection", (e) => fail(`Ошибка: ${reason(e.reason)}`));
-  for (const button of document.querySelectorAll("[data-copy]")) {
-    button.onclick = () => navigator.clipboard.writeText($(button.dataset.copy).value).then(() => log2("Ссылка скопирована"), () => fail("Не удалось скопировать: скопируйте ссылку вручную"));
+  for (const button of document.querySelectorAll("[data-copy]")) button.onclick = () => copy(button);
+  if (navigator.share) {
+    $("share-viewer").hidden = false;
+    $("share-viewer").onclick = () => navigator.share({ url: $("viewer-link").value }).catch(() => {
+    });
   }
   const missing = ["RTCPeerConnection", "VideoDecoder", "AudioDecoder", "AudioWorkletNode"].filter((n) => !(n in window));
   if (missing.length) {
-    fail(`Этот браузер не поддерживается: нет ${missing.join(", ")}. Страница должна открываться по https.`);
+    fail(`Этот браузер не поддерживается: нет ${missing.join(", ")}. Страница должна открываться по https.`, "Браузер не поддерживается");
     return;
   }
   const link = parseLink(location.hash);
   if (link?.error) {
-    fail(`Неверная ссылка: ${link.error}`);
+    notice("error", "Неверная ссылка", `Неверная ссылка: ${link.error}. Попросите ссылку снова.`, "На главную", goHome);
   } else if (link) {
     room(link);
   } else {
     $("create").hidden = false;
-    $("create-button").onclick = async () => {
+    $("own-host").open = wide();
+    const submit = async () => {
       $("create-button").disabled = true;
       try {
         await create2();
       } catch (e) {
-        fail(`Конференция не создана: ${reason(e)}`);
+        const toAddress = () => {
+          $("own-host").open = true;
+          $("manual").focus();
+        };
+        const action = { "Хостов не найдено": "Ввести адрес Хоста", "Неверный адрес Хоста": "Исправить" }[e.state];
+        notice("error", e.state ?? "Конференция не создана", `Конференция не создана: ${reason(e)}`, action, toAddress);
         $("create-button").disabled = false;
       }
     };
+    $("create-button").onclick = submit;
   }
 }
 start2();

@@ -1,5 +1,6 @@
 // Автотест страницы: Google Chrome без окна с поддельными камерой и микрофоном против двух
-// настоящих p2p-node (входной Узел и Хост конференции).
+// настоящих p2p-node (входной Узел и Хост конференции), а имя, чат, настройки и экран — против
+// имитации Хоста из fake-host.js.
 //   P2P_NODE=<путь к p2p-node> npm run test:e2e
 // TEST_IP — адрес интерфейса для webrtc-direct (по умолчанию первый не loopback IPv4).
 // Тесты идут по порядку: следующий пользуется Конференцией предыдущего.
@@ -10,9 +11,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, before, describe, test } from 'node:test'
+import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
 import { chromium } from 'playwright'
-import { frame, startFakeHost } from './fake-host.js'
+import { frame, startFakeHost, startScriptedHost } from './fake-host.js'
 
 const root = join(import.meta.dirname, '..')
 const binary = process.env.P2P_NODE
@@ -48,8 +49,8 @@ async function startNode (name, extra) {
 }
 
 // Новый участник: свой профиль браузера, журнал нарушений CSP, запросов и ошибок.
-async function open (url) {
-  const context = await browser.newContext()
+async function open (url, { init, ...options } = {}) {
+  const context = await browser.newContext(options)
   await context.grantPermissions(['camera', 'microphone'], { origin: new URL(base).origin })
   const page = await context.newPage()
   const seen = { context, page, csp: [], urls: [], errors: [] }
@@ -76,6 +77,7 @@ async function open (url) {
       return start.apply(this, args)
     }
   })
+  if (init) await page.addInitScript(init)
   await page.goto(url)
   return seen
 }
@@ -274,9 +276,11 @@ describe('страница «Конференция» против p2p-node', { 
 
   test('Спикер заканчивает Конференцию, и все это видят', { timeout: 60_000 }, async () => {
     await speaker.page.click('#end')
+    await speaker.page.click('#confirm-end-yes')
     await logHas(viewer.page, 'Конференция закончена: её закончил Спикер')
     await logHas(speaker.page, 'Конференция закончена: её закончил Спикер')
-    await viewer.page.waitForSelector('#join', { state: 'visible' })
+    await viewer.page.getByRole('button', { name: 'Создать новую' }).waitFor()
+    assert.equal(await viewer.page.locator('#join').isVisible(), false)
     assert.equal(await viewer.page.locator('.speaker').count(), 0)
     assert.equal(await speaker.page.locator('#camera').isVisible(), false)
     assert.equal(await speaker.page.locator('#preview').isVisible(), false)
@@ -431,5 +435,455 @@ describe('страница «Конференция» против p2p-node', { 
     assert.equal(await probe.page.evaluate(() => window.injected), undefined)
     assert.equal(probe.csp.filter((v) => v.startsWith('script-src')).length, 2, probe.csp.join('; '))
     assert.ok(probe.csp.some((v) => v.includes('https://example.com/')), probe.csp.join('; '))
+  })
+})
+
+// Имена, чат, экран, настройки и состояния — против имитации Хоста (ADR 0005): настоящий
+// p2p-node с ними проверяет p2p-4mc.4. FRAMES=<папка> сохраняет кадры обоих видов.
+const DESKTOP = { viewport: { width: 1280, height: 800 } }
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true }
+const frames = process.env.FRAMES
+const shot = async (page, name) => {
+  if (frames) await page.screenshot({ path: join(frames, `${name}.png`) })
+}
+const card = (page, title, timeout = 20_000) =>
+  page.locator('#log .card', { has: page.getByRole('heading', { name: title }) }).first().waitFor({ timeout })
+const tile = (page, name) => page.locator('#speakers .tile', { hasText: name })
+const messageList = (page) => page.locator('#messages li')
+const canvasWidth = (page, width) => page.waitForFunction(
+  (w) => document.querySelector('#speakers .speaker:not(.no-video) canvas')?.width === w, width, { timeout: 30_000 })
+
+async function enter (url, name = '', options = DESKTOP) {
+  const seen = await open(url, options)
+  if (name) await seen.page.fill('#name', name)
+  await seen.page.click('#join')
+  await logHas(seen.page, 'Вы в Конференции')
+  return seen
+}
+
+async function say (page, text) {
+  if (await page.locator('#chat').isHidden()) await page.click('#chat-toggle')
+  await page.fill('#chat-text', text)
+  await page.press('#chat-text', 'Enter')
+}
+
+// Экран без настоящего захвата: поток с canvas 1920×1080.
+const fakeScreen = () => {
+  navigator.mediaDevices.getDisplayMedia = async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1920
+    canvas.height = 1080
+    const draw = canvas.getContext('2d')
+    let n = 0
+    setInterval(() => {
+      draw.fillStyle = '#f3f5f8'
+      draw.fillRect(0, 0, 1920, 1080)
+      draw.fillStyle = '#1c2330'
+      draw.font = '96px sans-serif'
+      draw.fillText('Квартальный план', 160, 200)
+      draw.fillRect(160 + (n++ % 100) * 10, 600, 300, 120)
+    }, 100)
+    return canvas.captureStream(10)
+  }
+}
+
+describe('имя, чат, настройки и экран против имитации Хоста', { timeout: 300_000 }, () => {
+  // Каждый тест начинает с пустой Конференции: закрытую вкладку Хост замечает не сразу.
+  let fake, first
+  before(() => { first = pages.length })
+  beforeEach(async () => { fake = await startScriptedHost(ip) })
+  afterEach(async () => {
+    await fake.stop()
+  })
+  const closeAll = async (...seen) => {
+    for (const one of seen) await one.context.close()
+  }
+
+  test('имя спрашивается до входа и меняется в настройках, пустое — «Гость <номер>», в хранилища не пишется', { timeout: 90_000 }, async () => {
+    const anna = await enter(fake.link(base, true), 'Анна')
+    const guest = await enter(fake.link(base, false))
+    const number = await guest.page.locator('#speakers .tile.me').getAttribute('data-number')
+    await tile(guest.page, 'Анна').first().waitFor()
+    await tile(anna.page, `Гость ${number}`).waitFor()
+    assert.equal(await tile(guest.page, `Гость ${number} (вы)`).count(), 1)
+
+    await guest.page.click('#settings-open')
+    await guest.page.locator('#settings[open]').waitFor()
+    await guest.page.fill('#settings-name', 'Мария')
+    await shot(guest.page, 'desktop-settings-viewer')
+    await guest.page.click('#settings-done')
+    await tile(anna.page, 'Мария').waitFor()
+
+    for (const { context, page } of [anna, guest]) {
+      const stored = await page.evaluate(async () => ({
+        local: JSON.stringify(localStorage),
+        session: JSON.stringify(sessionStorage),
+        cookie: document.cookie,
+        databases: (await indexedDB.databases()).length
+      }))
+      assert.deepEqual(stored, { local: '{}', session: '{}', cookie: '', databases: 0 })
+      assert.deepEqual(await context.cookies(), [])
+      assert.ok(!page.url().includes(encodeURIComponent('Мария')))
+    }
+    await closeAll(anna, guest)
+  })
+
+  test('чат: все видят сообщение с ролью и номером; имя и текст с HTML остаются текстом', { timeout: 90_000 }, async () => {
+    const html = '<img src=x onerror=alert(1)>'
+    const speakerPage = await enter(fake.link(base, true), 'Анна')
+    const viewerPage = await enter(fake.link(base, false), html)
+    const number = await viewerPage.page.locator('#speakers .tile.me').getAttribute('data-number')
+    await tile(speakerPage.page, html).waitFor()
+    assert.ok(await speakerPage.page.getByText('Ранние сообщения не показываются').isVisible())
+    await say(viewerPage.page, '<b>жирный</b>')
+    for (const { page } of [speakerPage, viewerPage]) {
+      const message = messageList(page).filter({ hasText: '<b>жирный</b>' })
+      await message.waitFor()
+      assert.equal(await message.locator('.num').innerText(), `#${number}`)
+      assert.equal(await message.getByRole('img', { name: 'Зритель конференции' }).innerText(), 'Зритель конференции')
+      assert.equal(await message.locator('.who').innerText(), page === viewerPage.page ? `${html} (вы)` : html)
+      assert.equal(await page.locator('#messages b, #messages img, #speakers img').count(), 0)
+    }
+    await say(speakerPage.page, 'Начинаем')
+    const answer = messageList(viewerPage.page).filter({ hasText: 'Начинаем' })
+    await answer.getByRole('img', { name: 'Спикер' }).waitFor()
+    // Меню скрытия есть только у Спикера и только у чужих сообщений.
+    assert.equal(await viewerPage.page.locator('#messages summary').count(), 0)
+    assert.equal(await speakerPage.page.locator('#messages summary').count(), 1)
+    await shot(speakerPage.page, 'desktop-room-speaker-chat')
+    await shot(viewerPage.page, 'desktop-room-viewer-chat')
+    await closeAll(speakerPage, viewerPage)
+  })
+
+  test('чат закрыт — счётчик новых сообщений; телефон: значок роли с полным термином и нижний лист', { timeout: 90_000 }, async () => {
+    const speakerPage = await enter(fake.link(base, true), 'Анна', PHONE)
+    const viewerPage = await enter(fake.link(base, false), 'Мария', PHONE)
+    const { page } = speakerPage
+    const nameplate = tile(page, 'Мария').locator('.nameplate')
+    const role = nameplate.getByRole('img', { name: 'Зритель конференции' })
+    await role.waitFor()
+    assert.equal(await role.locator('.word').isVisible(), false, 'на узкой плитке слов нет')
+    assert.ok(await role.locator('.icon').isVisible())
+    await shot(page, 'phone-room-speaker')
+
+    await say(viewerPage.page, 'Слайды будут доступны после?')
+    await messageList(viewerPage.page).filter({ hasText: 'Слайды' }).waitFor()
+    await page.getByRole('button', { name: 'Чат, новых сообщений: 1' }).waitFor()
+    await shot(viewerPage.page, 'phone-chat-viewer')
+    await page.click('#chat-toggle')
+    await messageList(page).filter({ hasText: 'Слайды' }).waitFor()
+    await shot(page, 'phone-chat-speaker')
+    await page.click('#chat-close')
+    await page.click('#invite')
+    assert.ok(await page.locator('#speaker-link').isVisible())
+    await shot(page, 'phone-links')
+    await page.click('#links-close')
+    await page.click('#settings-open')
+    await page.locator('#settings[open]').waitFor()
+    await shot(page, 'phone-settings')
+    await closeAll(speakerPage, viewerPage)
+  })
+
+  test('страница шлёт имя, чат и скрытие не чаще 1 в секунду с запасом 5 и говорит об этом', { timeout: 60_000 }, async () => {
+    const one = await enter(fake.link(base, false))
+    const { page } = one
+    await page.locator('#chat').waitFor()
+    const number = Number(await page.locator('#speakers .tile.me').getAttribute('data-number'))
+    const sent = () => fake.received.filter((m) => m.number === number && m.type === 7).length
+    await page.evaluate(() => {
+      for (let i = 1; i <= 8; i++) {
+        document.getElementById('chat-text').value = `сообщение ${i}`
+        document.getElementById('chat-form').requestSubmit()
+      }
+    })
+    await page.getByText('Не чаще 1 сообщения в секунду').waitFor()
+    await messageList(page).nth(4).waitFor()
+    assert.equal(sent(), 5)
+    assert.equal(await page.inputValue('#chat-text'), 'сообщение 8', 'неотправленный текст не пропадает')
+    await page.waitForTimeout(1100)
+    await page.press('#chat-text', 'Enter')
+    await messageList(page).filter({ hasText: 'сообщение 8' }).waitFor()
+    assert.equal(sent(), 6)
+
+    await page.fill('#chat-text', 'я'.repeat(501))
+    await page.press('#chat-text', 'Enter')
+    await page.getByText('длиннее 1000 байтов').waitFor()
+    assert.equal(sent(), 6)
+    await closeAll(one)
+  })
+
+  test('Спикер скрывает участника: сообщения пропадают у всех, а он видит свои и пометку', { timeout: 90_000 }, async () => {
+    const speakerPage = await enter(fake.link(base, true), 'Анна')
+    const spam = await enter(fake.link(base, false), 'Спамер')
+    const third = await enter(fake.link(base, false), 'Мария')
+    const number = await spam.page.locator('#speakers .tile.me').getAttribute('data-number')
+    await say(spam.page, 'купите слона')
+    await say(third.page, 'привет')
+    await messageList(speakerPage.page).filter({ hasText: 'купите слона' }).waitFor()
+    await speakerPage.page.getByLabel(`Действия с участником #${number}`).click()
+    await shot(speakerPage.page, 'desktop-hide-menu')
+    await speakerPage.page.getByRole('button', { name: `Скрыть сообщения участника #${number}` }).click()
+
+    await spam.page.getByText('Ваши сообщения скрыты Спикером').waitFor()
+    assert.equal(await messageList(spam.page).filter({ hasText: 'купите слона' }).count(), 1)
+    for (const { page } of [speakerPage, third]) {
+      await messageList(page).filter({ hasText: `Сообщения участника #${number} скрыты Спикером` }).waitFor()
+      assert.equal(await messageList(page).filter({ hasText: 'купите слона' }).count(), 0)
+      await tile(page, 'Спамер').getByRole('img', { name: 'Сообщения скрыты Спикером' }).waitFor()
+    }
+    await card(speakerPage.page, 'Сообщения участника скрыты')
+    await shot(speakerPage.page, 'desktop-state-hidden')
+    await shot(spam.page, 'desktop-own-hidden')
+    await say(spam.page, 'ещё слон')
+    await messageList(spam.page).filter({ hasText: 'ещё слон' }).waitFor()
+    await third.page.waitForTimeout(500)
+    assert.equal(await messageList(third.page).filter({ hasText: 'ещё слон' }).count(), 0)
+
+    // Ушедший Зритель конференции пропадает из списка.
+    await third.page.click('#leave')
+    await logHas(third.page, 'Вы вышли из Конференции')
+    await tile(speakerPage.page, 'Мария').waitFor({ state: 'detached' })
+    assert.equal(await speakerPage.page.locator('#count').innerText(), '2 из 6')
+    assert.equal(await third.page.locator('#log .card.error').count(), 0)
+    assert.ok(await third.page.locator('#join').isVisible())
+    await closeAll(speakerPage, spam, third)
+  })
+
+  test('Спикер показывает экран вместо камеры: флаг 0x02, ключевой кадр flags & 1, 720p и 360p', { timeout: 120_000 }, async () => {
+    const speakerPage = await enter(fake.link(base, true), 'Олег', { ...DESKTOP, init: fakeScreen })
+    const viewerPage = await enter(fake.link(base, false), 'Мария')
+    const phoneViewer = await enter(fake.link(base, false), 'Дмитрий', PHONE)
+    const number = Number(await speakerPage.page.locator('#speakers .tile.me').getAttribute('data-number'))
+    const flagsFrom = (start) => new Set(fake.received.slice(start).filter((m) => m.number === number && m.type === 4 && m.body[1] === 0).map((m) => m.body[2]))
+
+    await speakerPage.page.click('#camera')
+    await viewerPage.page.waitForSelector('.speaker:not(.no-video)', { timeout: 30_000 })
+    await canvasWidth(viewerPage.page, 1280)
+    assert.ok([...flagsFrom(0)].every((f) => f < 2), 'камера идёт без бита экрана')
+
+    let mark = fake.received.length
+    await speakerPage.page.click('#source-screen')
+    await viewerPage.page.waitForSelector('.speaker.screen', { timeout: 30_000 })
+    await canvasWidth(viewerPage.page, 1280)
+    assert.equal(await viewerPage.page.evaluate(() => document.querySelector('.speaker canvas').height), 720)
+    await phoneViewer.page.waitForSelector('.speaker.screen', { timeout: 30_000 })
+    assert.ok(await speakerPage.page.locator('#screen-banner').isVisible())
+    await speakerPage.page.waitForTimeout(2500)
+    const screenFlags = flagsFrom(mark + 5)
+    assert.ok(screenFlags.has(3) && screenFlags.has(2), `флаги экрана ${[...screenFlags]}`)
+    await shot(speakerPage.page, 'desktop-share-speaker')
+    await shot(viewerPage.page, 'desktop-share-viewer')
+    await shot(phoneViewer.page, 'phone-share-viewer')
+
+    await speakerPage.page.click('#settings-open')
+    await speakerPage.page.locator('#settings[open]').waitFor()
+    await speakerPage.page.check('input[value="360p"]')
+    await shot(speakerPage.page, 'desktop-settings-speaker')
+    await speakerPage.page.click('#settings-done')
+    await canvasWidth(viewerPage.page, 640)
+
+    mark = fake.received.length
+    await speakerPage.page.click('#stop-screen')
+    await speakerPage.page.waitForSelector('#screen-banner', { state: 'hidden' })
+    await viewerPage.page.waitForSelector('.speaker:not(.screen):not(.no-video)', { timeout: 30_000 })
+    await speakerPage.page.waitForTimeout(1000)
+    assert.ok([...flagsFrom(mark + 5)].every((f) => f < 2), 'после показа вернулась камера')
+    await closeAll(speakerPage, viewerPage, phoneViewer)
+  })
+
+  test('браузер без getDisplayMedia не показывает кнопку «Экран»', { timeout: 60_000 }, async () => {
+    const one = await enter(fake.link(base, true), 'Анна', { ...PHONE, init: () => { delete MediaDevices.prototype.getDisplayMedia } })
+    await one.page.getByText('Этот браузер не умеет показывать экран').waitFor()
+    assert.equal(await one.page.locator('#source-screen').isVisible(), false)
+    await shot(one.page, 'phone-state-no-screen')
+    await closeAll(one)
+  })
+
+  test('настройки: устройства, качество 720p/360p, динамик только при setSinkId', { timeout: 90_000 }, async () => {
+    const speakerPage = await enter(fake.link(base, true), 'Анна')
+    const viewerPage = await enter(fake.link(base, false))
+    const { page } = speakerPage
+    await page.click('#camera')
+    await page.click('#microphone')
+    await canvasWidth(viewerPage.page, 1280)
+    await page.click('#settings-open')
+    await page.locator('#settings[open]').waitFor()
+    assert.ok(await page.locator('#settings-camera option').count() >= 2, 'камеры перечислены')
+    assert.ok(await page.locator('#settings-microphone option').count() >= 2, 'микрофоны перечислены')
+    assert.ok(await page.locator('#settings-sink').isVisible())
+    const microphone = await page.locator('#settings-microphone option').nth(1).getAttribute('value')
+    const camera = await page.locator('#settings-camera option').nth(1).getAttribute('value')
+    await page.selectOption('#settings-microphone', microphone)
+    await page.selectOption('#settings-camera', camera)
+    await page.check('input[value="360p"]')
+    await page.click('#settings-done')
+    await page.waitForFunction(() => document.querySelector('#preview').srcObject?.getVideoTracks()[0].getSettings().deviceId)
+    assert.equal(await page.evaluate(() => document.querySelector('#preview').srcObject.getVideoTracks()[0].getSettings().deviceId), camera)
+    await canvasWidth(viewerPage.page, 640)
+    await page.click('#settings-open')
+    await page.locator('#settings[open]').waitFor()
+    assert.equal(await page.inputValue('#settings-microphone'), microphone)
+    await page.check('input[value="720p"]')
+    await page.click('#settings-done')
+    await canvasWidth(viewerPage.page, 1280)
+    assert.equal(await page.locator('#log .card.error').count(), 0)
+
+    await viewerPage.page.click('#settings-open')
+    await viewerPage.page.locator('#settings[open]').waitFor()
+    assert.equal(await viewerPage.page.locator('#settings-camera').isVisible(), false, 'у зрителя нет камеры')
+    const noSink = await enter(fake.link(base, false), '', { ...DESKTOP, init: () => { delete AudioContext.prototype.setSinkId } })
+    await noSink.page.click('#settings-open')
+    await noSink.page.locator('#settings[open]').waitFor()
+    assert.equal(await noSink.page.locator('#settings-sink').isVisible(), false)
+    await closeAll(speakerPage, viewerPage, noSink)
+  })
+
+  test('старый Хост: ни имени, ни чата, ни скрытия, ни флага экрана, а звонок идёт', { timeout: 90_000 }, async () => {
+    const old = await startScriptedHost(ip, { old: true })
+    try {
+      const speakerPage = await enter(old.link(base, true), 'Анна', { ...DESKTOP, init: fakeScreen })
+      const viewerPage = await enter(old.link(base, false), 'Мария')
+      await speakerPage.page.click('#camera')
+      await waitMovingPicture(viewerPage.page)
+      for (const { page } of [speakerPage, viewerPage]) {
+        await card(page, 'Хост не поддерживает чат и экран')
+        assert.equal(await page.locator('#chat-toggle').isVisible(), false)
+        assert.equal(await page.locator('#chat').isVisible(), false)
+        assert.equal(await page.locator('#source').isVisible(), false)
+      }
+      await speakerPage.page.click('#settings-open')
+      await speakerPage.page.locator('#settings[open]').waitFor()
+      await speakerPage.page.fill('#settings-name', 'Анна Петрова')
+      await speakerPage.page.click('#settings-done')
+      await speakerPage.page.waitForTimeout(2000)
+      assert.deepEqual([...new Set(old.received.map((m) => m.type))], [4])
+      assert.ok(old.received.every((m) => m.body[2] < 2))
+      await waitMovingPicture(viewerPage.page)
+      await shot(viewerPage.page, 'desktop-state-old-host')
+      await closeAll(speakerPage, viewerPage)
+    } finally {
+      await old.stop()
+    }
+  })
+
+  for (const [view, options] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+    test(`экраны входа и состояния: ${view}`, { timeout: 180_000 }, async () => {
+      const seen = []
+      const show = async (url, extra = {}) => {
+        const one = await open(url, { ...options, ...extra })
+        seen.push(one)
+        return one.page
+      }
+      const state = async (page, title) => {
+        await card(page, title)
+        await shot(page, `${view}-state-${seen.length}`)
+      }
+      const link = fake.link(base, false)
+      const withHost = (host, url = link) => {
+        const out = new URL(url)
+        const params = new URLSearchParams(out.hash.slice(1))
+        params.set('h', host)
+        out.hash = params.toString()
+        return out.href
+      }
+
+      await shot(await show(base), `${view}-start`)
+      const speakerPage = await show(fake.link(base, true))
+      await speakerPage.click('#camera')
+      await speakerPage.locator('#preview').waitFor()
+      await shot(speakerPage, `${view}-join-speaker`)
+      await shot(await show(link), `${view}-join-viewer`)
+
+      const noJs = await show(base, { javaScriptEnabled: false })
+      await noJs.getByRole('heading', { name: 'Нужен JavaScript' }).waitFor({ timeout: 5000 })
+      await shot(noJs, `${view}-state-no-js`)
+
+      await state(await show(base, { init: () => { delete window.VideoDecoder } }), 'Браузер не поддерживается')
+      await state(await show(`${base}#h=x&c=1`), 'Неверная ссылка')
+
+      let page = await show(base)
+      if (view === 'phone') await page.click('#own-host summary')
+      await page.fill('#manual', 'не адрес')
+      await page.click('#create-button')
+      await state(page, 'Неверный адрес Хоста')
+      await page.getByRole('button', { name: 'Исправить' }).click()
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'manual')
+
+      const saved = entryConfig
+      entryConfig = '/ip4/<IP входного Узла>/udp/4001/webrtc-direct'
+      try {
+        page = await show(base)
+        await page.click('#create-button')
+        await state(page, 'Хостов не найдено')
+      } finally {
+        entryConfig = saved
+      }
+
+      page = await show(withHost(fake.addr.replace(/\/udp\/\d+\//, '/udp/9/')))
+      await page.click('#join')
+      await card(page, 'Нет связи с Хостом', 40_000)
+      await shot(page, `${view}-state-no-connection`)
+
+      const silent = await startFakeHost(ip, () => {})
+      const full = await startFakeHost(ip, (type, send) => send(frame(3, [3])))
+      const limit = await startFakeHost(ip, (type, send) => send(frame(3, [4])))
+      try {
+        page = await show(withHost(silent.addr))
+        await page.click('#join')
+        await state(page, 'Хост не ответил за 15 с')
+        page = await show(withHost(full.addr))
+        await page.click('#join')
+        await state(page, 'Нет свободных мест')
+        page = await show(withHost(limit.addr))
+        await page.click('#join')
+        await state(page, 'Хост отказал')
+      } finally {
+        for (const host of [silent, full, limit]) await host.stop()
+      }
+
+      // Разрешение на локальную сеть спрашивает только настоящий Chrome в окне: здесь оно подменено.
+      page = await show(withHost('/ip4/127.0.0.1/udp/9/webrtc-direct/certhash/' + fake.addr.split('/certhash/')[1]), {
+        init: () => {
+          navigator.permissions.query = async () => ({ state: 'prompt' })
+        }
+      })
+      await page.click('#join')
+      await state(page, 'Chrome просит доступ к локальной сети')
+
+      page = await show(fake.link(base, true), {
+        init: () => {
+          navigator.clipboard.writeText = async () => { throw new Error('denied') }
+        }
+      })
+      await page.locator('[data-copy="viewer-link"]').click()
+      await state(page, 'Скопировать не удалось')
+      assert.ok(await page.evaluate(() => document.getElementById('viewer-link').selectionEnd > 0))
+
+      await page.click('#join')
+      await logHas(page, 'Вы в Конференции')
+      fake.broadcast(frame(3, [5]))
+      await state(page, 'Видео идёт с перебоями. Звук работает')
+      // На телефоне «Закончить» лежит в листе приглашения.
+      if (view === 'phone') {
+        assert.equal(await page.locator('#end').isVisible(), false)
+        await page.click('#invite')
+        await page.click('#end-links')
+      } else {
+        await page.click('#end')
+      }
+      await shot(page, `${view}-confirm-end`)
+      await page.click('#confirm-end-yes')
+      await state(page, 'Конференция закончилась')
+
+      for (const one of seen) assert.deepEqual([one.csp, one.errors], [[], []], one.page.url())
+      await closeAll(...seen)
+    })
+  }
+
+  test('CSP не нарушена и запросы идут только на origin страницы', () => {
+    for (const { urls, csp, errors } of pages.slice(first)) {
+      for (const url of urls) assert.ok(url.startsWith(base), url)
+      assert.deepEqual([csp, errors], [[], []])
+    }
   })
 })
