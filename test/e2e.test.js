@@ -1159,8 +1159,16 @@ describe(OLD_HOST ? 'старый p2p-node: нет чата и экрана, з�
   })
 
   test('имя из невидимых символов у настоящего Хоста — «Гость <номер>» (F-84)', { timeout: 90_000 }, async () => {
-    const speakerPage = await enter(links.speaker, 'Анна')
-    const viewerPage = await enter(links.viewer, '\u200B\u202E\u200B')
+    // Своя Конференция: у Хоста запас входов в одну Конференцию с одного адреса, и тест экрана ниже
+    // иначе получает отказ на вход.
+    const { page, context } = await open(base)
+    await page.fill('#manual', real.web)
+    await page.click('#create-button')
+    await page.waitForSelector('#speaker-link', { state: 'visible', timeout: 60_000 })
+    const own = { speaker: await page.inputValue('#speaker-link'), viewer: await page.inputValue('#viewer-link') }
+    await context.close()
+    const speakerPage = await enter(own.speaker, 'Анна')
+    const viewerPage = await enter(own.viewer, '\u200B\u202E\u200B')
     const number = await viewerPage.page.locator('#speakers .tile.me').getAttribute('data-number')
     await tile(speakerPage.page, `Гость ${number}`).waitFor()
     await say(viewerPage.page, 'привет')
