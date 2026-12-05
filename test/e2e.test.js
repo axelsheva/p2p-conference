@@ -549,6 +549,26 @@ describe('имя, чат, настройки и экран против имит
     await closeAll(anna, guest)
   })
 
+  test('обманчивое имя — «Гость <номер>», сообщение в тысячу байтов переводов строк свёрнуто до «Показать всё» (F-84)', { timeout: 90_000 }, async () => {
+    const speakerPage = await enter(fake.link(base, true), 'Анна')
+    const viewerPage = await enter(fake.link(base, false), '\u200B')
+    const number = await viewerPage.page.locator('#speakers .tile.me').getAttribute('data-number')
+    await tile(speakerPage.page, `Гость ${number}`).waitFor()
+    // Обычный клиент шлёт переводы строк, поле ввода страницы их не даёт: сообщение шлёт имитация Хоста.
+    const text = `начало${'\n'.repeat(970)}конец`
+    fake.broadcast(frame(9, Buffer.from([0, 0, 0, Number(number)]), [0], Buffer.from(text)))
+    const message = messageList(speakerPage.page).filter({ hasText: 'начало' })
+    await message.waitFor()
+    assert.equal(await message.locator('.who').innerText(), `Гость ${number}`)
+    const body = message.locator('.text')
+    assert.ok((await body.boundingBox()).height < 300, 'сообщение свёрнуто')
+    assert.equal(await body.textContent(), text)
+    await message.getByRole('button', { name: 'Показать всё' }).click()
+    assert.ok((await body.boundingBox()).height > 2500, 'сообщение раскрыто')
+    assert.equal(await message.getByRole('button', { name: 'Показать всё' }).count(), 0)
+    await closeAll(speakerPage, viewerPage)
+  })
+
   test('чат: все видят сообщение с ролью и номером; имя и текст с HTML остаются текстом', { timeout: 90_000 }, async () => {
     const html = '<img src=x onerror=alert(1)>'
     const speakerPage = await enter(fake.link(base, true), 'Анна')
@@ -1135,6 +1155,18 @@ describe(OLD_HOST ? 'старый p2p-node: нет чата и экрана, з�
       assert.ok(!decodeURIComponent(page.url()).includes('тест'))
     }
     await closeAll(speakerPage, viewerPage, guest)
+  })
+
+  test('имя из невидимых символов у настоящего Хоста — «Гость <номер>» (F-84)', { timeout: 90_000 }, async () => {
+    const speakerPage = await enter(links.speaker, 'Анна')
+    const viewerPage = await enter(links.viewer, '\u200B\u202E\u200B')
+    const number = await viewerPage.page.locator('#speakers .tile.me').getAttribute('data-number')
+    await tile(speakerPage.page, `Гость ${number}`).waitFor()
+    await say(viewerPage.page, 'привет')
+    const message = messageList(speakerPage.page).filter({ hasText: 'привет' })
+    await message.waitFor()
+    assert.equal(await message.locator('.who').innerText(), `Гость ${number}`)
+    await closeAll(speakerPage, viewerPage)
   })
 
   test('Спикер показывает экран: Зритель конференции видит его, камера возвращается', { timeout: 120_000 }, async () => {

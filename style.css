@@ -126,6 +126,8 @@ meter { width: 4rem; }
 .msg.removed { color: var(--dim); font-style: italic; font-size: .8rem; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .8rem; font-weight: 600; }
 .text { font-size: .9rem; color: #D5DBE2; overflow-wrap: anywhere; white-space: pre-wrap; }
+.text.folded { max-height: 8lh; overflow: hidden; }
+.more { margin-top: 4px; }
 .menu { margin-left: auto; }
 .menu summary { list-style: none; display: flex; padding: 4px; }
 .menu summary::-webkit-details-marker { display: none; }

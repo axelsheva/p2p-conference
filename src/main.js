@@ -7,7 +7,7 @@ import {
   joinMessage, listMessage, makeLink, mediaMessage, nameMessage, parseHostAddr, parseLink, refusalText
 } from './protocol.js'
 import { RemoteSpeaker, startCamera, startMicrophone, startScreen } from './media.js'
-import { addMessage, clearChat, removeMessages, showChat } from './chat.js'
+import { addMessage, clearChat, removeMessages, shownName, showChat } from './chat.js'
 import { $, badge, dismiss, element, icon, log, notice } from './ui.js'
 
 // Столько страница ждёт ответа на «войти».
@@ -155,8 +155,9 @@ function room ({ host, id, key }) {
     return context
   }
 
-  const display = (number) => participants.get(number)?.name ||
-    (participants.has(number) ? `Гость ${number}` : `Спикер ${number}`)
+  const display = (number) => participants.has(number)
+    ? shownName(participants.get(number).name, number)
+    : `Спикер ${number}`
 
   const render = () => {
     const room = $('room')
@@ -369,7 +370,7 @@ function room ({ host, id, key }) {
     addMessage({
       number,
       speaker: message.speaker,
-      name: participants.get(number)?.name || `Гость ${number}`,
+      name: shownName(participants.get(number)?.name, number),
       text: message.text,
       mine: number === me,
       onHide: speaker && number !== me ? hide : undefined

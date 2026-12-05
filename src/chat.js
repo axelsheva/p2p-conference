@@ -4,6 +4,14 @@ import { $, badge, element, icon } from './ui.js'
 // Чужой Хост может слать чат без конца.
 const MESSAGES_MAX = 200
 
+// Больше строк в сообщении — оно свёрнуто, пока читатель не нажмёт «Показать всё» (F-84).
+export const LINES_MAX = 8
+
+// Имя из пробелов, управляющих символов, символов нулевой ширины, невидимых заполнителей (Hangul
+// filler, U+2800) ничего не показывает:
+// вместо него «Гость <номер>», как для пустого имени (F-84).
+export const shownName = (name, number) => /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}⠀]*$/u.test(name ?? '') ? `Гость ${number}` : name
+
 let unread = 0
 
 export function showChat (open) {
@@ -46,7 +54,18 @@ export function addMessage ({ number, speaker, name, text, mine, onHide }) {
     menu.append(summary, hide, element('p', 'hint', 'Хост перестанет пересылать его сообщения всем, пока он в Конференции.'))
     meta.append(menu)
   }
-  item.append(meta, element('div', 'text', text))
+  const body = element('div', 'text', text)
+  item.append(meta, body)
+  if (text.split('\n').length > LINES_MAX) {
+    body.className = 'text folded'
+    const more = element('button', 'btn more', 'Показать всё')
+    more.type = 'button'
+    more.onclick = () => {
+      body.className = 'text'
+      more.remove()
+    }
+    item.append(more)
+  }
   append(item)
   if (!mine && $('chat').hidden) count(unread + 1)
 }
