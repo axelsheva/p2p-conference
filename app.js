@@ -26237,9 +26237,9 @@ function parseHosts(json) {
     return [];
   }
   if (!Array.isArray(list)) return [];
-  return list.slice(0, 16).map((host) => ({
-    id: host?.id,
-    addrs: (Array.isArray(host?.addrs) ? host.addrs : []).slice(0, 4).filter((a) => parseHostAddr(a)?.id === host.id)
+  return list.slice(0, 16).filter((host) => typeof host?.id === "string" && host.id).map((host) => ({
+    id: host.id,
+    addrs: (Array.isArray(host.addrs) ? host.addrs : []).slice(0, 4).filter((a) => parseHostAddr(a)?.id === host.id)
   })).filter((host) => host.addrs.length > 0);
 }
 function makeLink(base3, host, id, key) {
@@ -26653,6 +26653,8 @@ function dismiss(title) {
 
 // src/chat.js
 var MESSAGES_MAX = 200;
+var LINES_MAX = 8;
+var shownName = (name3, number) => /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}⠀]*$/u.test(name3 ?? "") ? `Гость ${number}` : name3;
 var unread = 0;
 function showChat(open) {
   $("chat").hidden = !open;
@@ -26690,7 +26692,18 @@ function addMessage({ number, speaker, name: name3, text: text2, mine, onHide })
     menu.append(summary, hide, element("p", "hint", "Хост перестанет пересылать его сообщения всем, пока он в Конференции."));
     meta.append(menu);
   }
-  item.append(meta, element("div", "text", text2));
+  const body = element("div", "text", text2);
+  item.append(meta, body);
+  if (text2.split("\n").length > LINES_MAX) {
+    body.className = "text folded";
+    const more = element("button", "btn more", "Показать всё");
+    more.type = "button";
+    more.onclick = () => {
+      body.className = "text";
+      more.remove();
+    };
+    item.append(more);
+  }
   append(item);
   if (!mine && $("chat").hidden) count(unread + 1);
 }
@@ -26835,7 +26848,7 @@ function room({ host, id, key }) {
     if (devices.sink) context.setSinkId(devices.sink).catch((e) => fail(`Динамик не выбран: ${reason(e)}`));
     return context;
   };
-  const display = (number) => participants.get(number)?.name || (participants.has(number) ? `Гость ${number}` : `Спикер ${number}`);
+  const display = (number) => participants.has(number) ? shownName(participants.get(number).name, number) : `Спикер ${number}`;
   const render = () => {
     const room2 = $("room");
     room2.classList.toggle("joined", joined);
@@ -27027,7 +27040,7 @@ function room({ host, id, key }) {
     addMessage({
       number,
       speaker: message2.speaker,
-      name: participants.get(number)?.name || `Гость ${number}`,
+      name: shownName(participants.get(number)?.name, number),
       text: message2.text,
       mine: number === me,
       onHide: speaker && number !== me ? hide : void 0
