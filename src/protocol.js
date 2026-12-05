@@ -192,9 +192,9 @@ export function parseHosts (json) {
     return []
   }
   if (!Array.isArray(list)) return []
-  return list.slice(0, 16).map((host) => ({
-    id: host?.id,
-    addrs: (Array.isArray(host?.addrs) ? host.addrs : []).slice(0, 4)
+  return list.slice(0, 16).filter((host) => typeof host?.id === 'string' && host.id).map((host) => ({
+    id: host.id,
+    addrs: (Array.isArray(host.addrs) ? host.addrs : []).slice(0, 4)
       .filter((a) => parseHostAddr(a)?.id === host.id)
   })).filter((host) => host.addrs.length > 0)
 }

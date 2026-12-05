@@ -172,6 +172,18 @@ describe('адрес Хоста', () => {
     assert.deepEqual(parseHosts('не JSON'), [])
   })
 
+  test('запись без id, с неверным id или с адресом чужого Узла отбрасывается, верная и с адресом LAN остаются (F-77)', () => {
+    const lan = `/ip4/192.168.1.5/udp/4001/webrtc-direct/certhash/${CERT}/p2p/${NODE}`
+    const json = JSON.stringify([
+      { addrs: ['мусор'] }, { addrs: [addr()] }, { id: null, addrs: [5] }, { id: '', addrs: [addr()] },
+      { id: 'не-NodeId', addrs: [addr(), addr(OTHER)] },
+      { id: NODE, addrs: [addr(OTHER)] },
+      { id: OTHER, addrs: [addr(OTHER)] },
+      { id: NODE, addrs: [lan] }
+    ])
+    assert.deepEqual(parseHosts(json), [{ id: OTHER, addrs: [addr(OTHER)] }, { id: NODE, addrs: [lan] }])
+  })
+
   test('config.json страницы читается: адрес верный или это заметная заглушка', async () => {
     const { entryNode } = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'))
     assert.ok(parseHostAddr(entryNode) || entryNode.includes('<'), entryNode)
