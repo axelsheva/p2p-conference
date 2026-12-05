@@ -461,7 +461,7 @@ function room ({ host, id, key }) {
             notice('warn', 'Видео идёт с перебоями. Звук работает', 'Хост не принял ваше видео: предел отдачи Хоста. Звук работает.')
             break
           }
-          fail(`Хост отказал: ${refusalText(message.code)}`, message.code === 3 ? 'Нет свободных мест' : 'Хост отказал')
+          fail(`Хост отказал: ${refusalText(message.code, true)}`, message.code === 3 ? 'Нет свободных мест' : 'Хост отказал')
           return
         case 'media': {
           if (message.number === me) break

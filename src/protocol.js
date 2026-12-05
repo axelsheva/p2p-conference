@@ -35,7 +35,10 @@ const REFUSALS = {
   7: 'этот Узел не хостит Конференции'
 }
 export const UPLOAD_REFUSAL = 5
-export const refusalText = (code) => REFUSALS[code] ?? `неизвестная причина ${code}`
+// Отказ 6 на входе — предел входов с группы IP, не предел новых Конференций.
+const JOIN_REFUSALS = { 6: 'с вашего адреса слишком часто входят в Конференцию, повторите через несколько секунд' }
+export const refusalText = (code, joining = false) =>
+  (joining && JOIN_REFUSALS[code]) || REFUSALS[code] || `неизвестная причина ${code}`
 
 const ENDS = {
   1: '10 минут не было ни одного Спикера',

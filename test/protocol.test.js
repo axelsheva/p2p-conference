@@ -5,7 +5,7 @@ import { describe, test } from 'node:test'
 import {
   Deframer, FRAME_MAX, createMessage, endMessage, joinMessage, listMessage, makeLink, mediaMessage,
   parseHostAddr, parseHosts, parseLink, parseMessage,
-  NAME_MAX, CHAT_MAX, RateLimit, chatMessage, hideMessage, nameMessage
+  NAME_MAX, CHAT_MAX, RateLimit, chatMessage, hideMessage, nameMessage, refusalText
 } from '../src/protocol.js'
 
 const NODE = '12D3KooWPHQqjbg8F4Xf75kwZGRHNaojfR1KTTV5C1xYDnvUbdxk'
@@ -54,6 +54,15 @@ describe('сообщения браузера', () => {
     assert.equal(chatMessage('a'.repeat(CHAT_MAX + 1)), null)
     assert.equal(chatMessage('я'.repeat(CHAT_MAX / 2 + 1)), null)
     assert.equal(chatMessage(''), null)
+  })
+})
+
+describe('тексты отказов Хоста', () => {
+  test('отказ 6 на входе называет частые входы, при создании — новые Конференции', () => {
+    assert.match(refusalText(6, true), /слишком часто входят.*через несколько секунд/)
+    assert.doesNotMatch(refusalText(6, true), /минуту|новых Конференций/)
+    assert.match(refusalText(6), /новых Конференций/)
+    assert.equal(refusalText(3, true), refusalText(3))
   })
 })
 

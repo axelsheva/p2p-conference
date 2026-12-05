@@ -26102,7 +26102,8 @@ var REFUSALS = {
   7: "этот Узел не хостит Конференции"
 };
 var UPLOAD_REFUSAL = 5;
-var refusalText = (code3) => REFUSALS[code3] ?? `неизвестная причина ${code3}`;
+var JOIN_REFUSALS = { 6: "с вашего адреса слишком часто входят в Конференцию, повторите через несколько секунд" };
+var refusalText = (code3, joining = false) => joining && JOIN_REFUSALS[code3] || REFUSALS[code3] || `неизвестная причина ${code3}`;
 var ENDS = {
   1: "10 минут не было ни одного Спикера",
   2: "её закончил Спикер"
@@ -27121,7 +27122,7 @@ function room({ host, id, key }) {
             notice("warn", "Видео идёт с перебоями. Звук работает", "Хост не принял ваше видео: предел отдачи Хоста. Звук работает.");
             break;
           }
-          fail(`Хост отказал: ${refusalText(message2.code)}`, message2.code === 3 ? "Нет свободных мест" : "Хост отказал");
+          fail(`Хост отказал: ${refusalText(message2.code, true)}`, message2.code === 3 ? "Нет свободных мест" : "Хост отказал");
           return;
         case "media": {
           if (message2.number === me) break;
