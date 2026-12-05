@@ -26308,6 +26308,14 @@ var QUALITY = {
   "720p": { long: 1280, short: 720, bitrate: 25e5 },
   "360p": { long: 640, short: 360, bitrate: 6e5 }
 };
+var FRAME_AREA_MAX = 3840 * 2160;
+function vp8Fits(key, data) {
+  if (!key && data[0] & 1) return true;
+  if (data.length < 10 || data[3] !== 157 || data[4] !== 1 || data[5] !== 42) return false;
+  const width = (data[6] | data[7] << 8) & 16383;
+  const height = (data[8] | data[9] << 8) & 16383;
+  return width > 0 && height > 0 && width * height <= FRAME_AREA_MAX;
+}
 function fit(width, height, { long, short }) {
   const scale = Math.min(1, long / Math.max(width, height), short / Math.min(width, height));
   const even = (v) => Math.max(2, Math.round(v * scale / 2) * 2);
@@ -26492,6 +26500,10 @@ var RemoteSpeaker = class {
     tile.querySelector(".nameplate").append(off, this.meter);
   }
   video({ key, screen, data }) {
+    if (!vp8Fits(key, data)) {
+      this.#needKey = true;
+      return;
+    }
     this.element.classList.toggle("screen", screen);
     if (!this.#video || this.#video.state === "closed") {
       this.#video = new VideoDecoder({
@@ -26641,8 +26653,6 @@ function dismiss(title) {
 
 // src/chat.js
 var MESSAGES_MAX = 200;
-var LINES_MAX = 8;
-var shownName = (name3, number) => /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}⠀]*$/u.test(name3 ?? "") ? `Гость ${number}` : name3;
 var unread = 0;
 function showChat(open) {
   $("chat").hidden = !open;
@@ -26680,18 +26690,7 @@ function addMessage({ number, speaker, name: name3, text: text2, mine, onHide })
     menu.append(summary, hide, element("p", "hint", "Хост перестанет пересылать его сообщения всем, пока он в Конференции."));
     meta.append(menu);
   }
-  const body = element("div", "text", text2);
-  item.append(meta, body);
-  if (text2.split("\n").length > LINES_MAX) {
-    body.className = "text folded";
-    const more = element("button", "btn more", "Показать всё");
-    more.type = "button";
-    more.onclick = () => {
-      body.className = "text";
-      more.remove();
-    };
-    item.append(more);
-  }
+  item.append(meta, element("div", "text", text2));
   append(item);
   if (!mine && $("chat").hidden) count(unread + 1);
 }
@@ -26836,7 +26835,7 @@ function room({ host, id, key }) {
     if (devices.sink) context.setSinkId(devices.sink).catch((e) => fail(`Динамик не выбран: ${reason(e)}`));
     return context;
   };
-  const display = (number) => participants.has(number) ? shownName(participants.get(number).name, number) : `Спикер ${number}`;
+  const display = (number) => participants.get(number)?.name || (participants.has(number) ? `Гость ${number}` : `Спикер ${number}`);
   const render = () => {
     const room2 = $("room");
     room2.classList.toggle("joined", joined);
@@ -27028,7 +27027,7 @@ function room({ host, id, key }) {
     addMessage({
       number,
       speaker: message2.speaker,
-      name: shownName(participants.get(number)?.name, number),
+      name: participants.get(number)?.name || `Гость ${number}`,
       text: message2.text,
       mine: number === me,
       onHide: speaker && number !== me ? hide : void 0

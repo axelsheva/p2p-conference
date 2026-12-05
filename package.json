@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/protocol.test.js test/chat.test.js test/build.test.js",
+    "test": "node --test test/protocol.test.js test/chat.test.js test/media.test.js test/build.test.js",
     "test:e2e": "node --test --test-concurrency=1 --test-force-exit test/e2e.test.js"
   },
   "dependencies": {

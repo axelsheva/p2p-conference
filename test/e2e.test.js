@@ -346,10 +346,11 @@ describe('страница «Конференция» против p2p-node', { 
   test('мусор от чужого Хоста не рвёт участие: плиток не больше шести, ошибка декодера названа один раз', { timeout: 60_000 }, async () => {
     const number = (n) => Buffer.from([0, 0, 0, n])
     const garbage = (n, kind) => {
-      // Вид, флаг ключевого кадра, время захвата NaN и случайные байты вместо кадра.
+      // Вид, флаг ключевого кадра, время захвата NaN и случайные байты вместо кадра. Стартовый код и размер 1280×720
+      // годны (p2p-67w.2): кадр без него страница отбрасывает до декодера, а здесь нужна ошибка декодера.
       const time = Buffer.alloc(8)
       time.writeDoubleBE(NaN)
-      return frame(4, number(n), [kind, 1], time, Buffer.alloc(200, 0x5a))
+      return frame(4, number(n), [kind, 1], time, Buffer.from([0x5a, 0x5a, 0x5a, 0x9d, 0x01, 0x2a, 0x00, 0x05, 0xd0, 0x02, ...Buffer.alloc(200, 0x5a)]))
     }
     const hostile = await startFakeHost(ip, (type, send) => {
       send(frame(2, number(100), [0]))
@@ -359,7 +360,7 @@ describe('страница «Конференция» против p2p-node', { 
       }
       send(frame(99, [1]))
       for (let i = 0; i < 20; i++) setTimeout(() => send(garbage(1, 0)), 100 * i)
-      setTimeout(() => send(frame(3, [1])), 3000)
+      setTimeout(() => send(frame(3, [1])), 8000)
     })
     try {
       const link = new URL(base)

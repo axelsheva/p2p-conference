@@ -12,6 +12,20 @@ export const QUALITY = {
   '360p': { long: 640, short: 360, bitrate: 600_000 }
 }
 
+// Предел ключевого кадра VP8 чужого Спикера по площади: декодер вкладки не должен выделять память
+// под размер из чужого заголовка (кадр до 1 МиБ может заявить 16383×16383; F-78 в p2p docs/security.md).
+const FRAME_AREA_MAX = 3840 * 2160
+
+// Кадр годен, если это не ключевой кадр или его заголовок (RFC 6386, 9.1) целый и размер в пределе:
+// тег 3 байта (бит 0 = 0 у ключевого), код 9d 01 2a, ширина и высота по 14 бит.
+export function vp8Fits (key, data) {
+  if (!key && (data[0] & 1)) return true
+  if (data.length < 10 || data[3] !== 0x9d || data[4] !== 0x01 || data[5] !== 0x2a) return false
+  const width = (data[6] | data[7] << 8) & 0x3fff
+  const height = (data[8] | data[9] << 8) & 0x3fff
+  return width > 0 && height > 0 && width * height <= FRAME_AREA_MAX
+}
+
 // Размер кадра для кодера: вписан в качество без увеличения, стороны чётные.
 export function fit (width, height, { long, short }) {
   const scale = Math.min(1, long / Math.max(width, height), short / Math.min(width, height))
@@ -210,6 +224,8 @@ export class RemoteSpeaker {
   }
 
   video ({ key, screen, data }) {
+    // Негодный ключевой кадр выбрасывается вместе с дельта-кадрами до следующего годного.
+    if (!vp8Fits(key, data)) { this.#needKey = true; return }
     this.element.classList.toggle('screen', screen)
     if (!this.#video || this.#video.state === 'closed') {
       this.#video = new VideoDecoder({
