@@ -510,7 +510,8 @@ const fakeScreen = () => {
   }
 }
 
-describe('имя, чат, настройки и экран против имитации Хоста', { timeout: 300_000 }, () => {
+// Без нагрузки группа идёт около 100 с, под нагрузкой в разы дольше; предел группы отменяет все тесты после него.
+describe('имя, чат, настройки и экран против имитации Хоста', { timeout: 900_000 }, () => {
   // Каждый тест начинает с пустой Конференции: закрытую вкладку Хост замечает не сразу.
   let fake, first
   before(() => { first = pages.length })
@@ -716,9 +717,11 @@ describe('имя, чат, настройки и экран против имит
     assert.equal(await viewerPage.page.evaluate(() => document.querySelector('.speaker canvas').height), 720)
     await phoneViewer.page.waitForSelector('.speaker.screen', { timeout: 30_000 })
     assert.ok(await speakerPage.page.locator('#screen-banner').isVisible())
-    await speakerPage.page.waitForTimeout(2500)
+    // Среди первых 5 сообщений есть первый ключевой кадр экрана, следующий идёт через 2 с, под нагрузкой позже.
+    const both = (flags) => flags.has(3) && flags.has(2)
+    for (let i = 0; i < 150 && !both(flagsFrom(mark + 5)); i++) await speakerPage.page.waitForTimeout(200)
     const screenFlags = flagsFrom(mark + 5)
-    assert.ok(screenFlags.has(3) && screenFlags.has(2), `флаги экрана ${[...screenFlags]}`)
+    assert.ok(both(screenFlags), `флаги экрана ${[...screenFlags]}`)
 
     await speakerPage.page.click('#settings-open')
     await speakerPage.page.locator('#settings[open]').waitFor()
@@ -779,6 +782,20 @@ describe('имя, чат, настройки и экран против имит
     await noSink.page.locator('#settings[open]').waitFor()
     assert.equal(await noSink.page.locator('#settings-sink').isVisible(), false)
     await closeAll(speakerPage, viewerPage, noSink)
+  })
+
+  test('выход, пока Хост медлит с ответом, не даёт плашек «не отправлено»', { timeout: 60_000 }, async () => {
+    const one = await enter(fake.link(base, true), 'Анна', { ...DESKTOP, init: watchTracks })
+    await turnOnDevices(one.page)
+    const clicked = one.page.evaluate(() => document.getElementById('leave').click())
+    // Имитация Хоста живёт в этом процессе: пока он занят, она не подтверждает закрытие потока,
+    // и поток страницы остаётся закрывающимся, а камера и микрофон ещё кодируют.
+    await new Promise(setImmediate)
+    for (const until = Date.now() + 1000; Date.now() < until;);
+    await clicked
+    await logHas(one.page, 'Вы вышли из Конференции')
+    assert.deepEqual(await one.page.locator('#log .card.error').allInnerTexts(), [])
+    await closeAll(one)
   })
 
   test('после выхода, конца и LEFT о себе камера, микрофон и экран выключены', { timeout: 90_000 }, async () => {

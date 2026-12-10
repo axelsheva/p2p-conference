@@ -26872,7 +26872,7 @@ function room({ host, id, key }) {
     $("count").textContent = `${participants.size} из ${PARTICIPANTS_MAX}`;
   };
   const send = (kind, keyFrame, time, data, screen2) => {
-    if (!joined || stream?.status !== "open") return;
+    if (!joined || stream?.writeStatus !== "writable") return;
     try {
       stream.send(mediaMessage(kind, keyFrame, time, data, screen2));
     } catch (e) {
@@ -26881,7 +26881,7 @@ function room({ host, id, key }) {
     }
   };
   const control = (bytes) => {
-    if (!signal || stream?.status !== "open") return false;
+    if (!signal || stream?.writeStatus !== "writable") return false;
     if (!limit.take()) {
       $("chat-hint").textContent = SLOW;
       return false;

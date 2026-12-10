@@ -184,7 +184,8 @@ function room ({ host, id, key }) {
   }
 
   const send = (kind, keyFrame, time, data, screen) => {
-    if (!joined || stream?.status !== 'open') return
+    // После «Выйти» поток закрывается, но status ещё 'open', а запись в него бросает исключение.
+    if (!joined || stream?.writeStatus !== 'writable') return
     try {
       stream.send(mediaMessage(kind, keyFrame, time, data, screen))
     } catch (e) {
@@ -195,7 +196,7 @@ function room ({ host, id, key }) {
 
   // «Имя», «чат» и «скрыть»: только Хосту, который их знает, и не чаще его предела.
   const control = (bytes) => {
-    if (!signal || stream?.status !== 'open') return false
+    if (!signal || stream?.writeStatus !== 'writable') return false
     if (!limit.take()) {
       $('chat-hint').textContent = SLOW
       return false
