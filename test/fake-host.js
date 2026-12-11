@@ -13,14 +13,23 @@ export function frame (type, ...parts) {
   return new Uint8Array(Buffer.concat([length, body]))
 }
 
+const listening = []
+
+// stop() только рвёт соединения: node.stop() освобождает UDP-слушатель node-datachannel, пока его
+// поток ещё получает STUN от открытых вкладок, и на Linux процесс падает (SIGBUS). Сами Узлы
+// останавливает stopFakeHosts после закрытия браузера.
 async function listen (ip, handle) {
   const node = await createLibp2p({
     addresses: { listen: [`/ip4/${ip}/udp/0/webrtc-direct`] },
     transports: [webRTCDirect()]
   })
   await node.handle(PROTOCOL, handle)
-  return { addr: node.getMultiaddrs()[0].toString(), id: node.peerId.toString(), stop: () => node.stop() }
+  listening.push(node)
+  const stop = () => Promise.all(node.getConnections().map((c) => c.close().catch((e) => c.abort(e))))
+  return { addr: node.getMultiaddrs()[0].toString(), id: node.peerId.toString(), stop }
 }
+
+export const stopFakeHosts = () => Promise.all(listening.splice(0).map((node) => node.stop()))
 
 // onMessage(тип, send) вызывается на первое сообщение каждого потока.
 export const startFakeHost = (ip, onMessage) => listen(ip, (stream) => {

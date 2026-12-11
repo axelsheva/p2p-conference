@@ -15,7 +15,7 @@ import { networkInterfaces, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
 import { chromium } from 'playwright'
-import { frame, startFakeHost, startScriptedHost } from './fake-host.js'
+import { frame, startFakeHost, startScriptedHost, stopFakeHosts } from './fake-host.js'
 
 const root = join(import.meta.dirname, '..')
 const binary = process.env.P2P_NODE
@@ -152,6 +152,7 @@ before(async () => {
 
 after(async () => {
   await browser?.close()
+  await stopFakeHosts()
   server?.close()
   for (const child of nodes) child.kill()
   if (temp) await rm(temp, { recursive: true, force: true })
