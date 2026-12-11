@@ -31,10 +31,15 @@ async function listen (ip, handle) {
 
 export const stopFakeHosts = () => Promise.all(listening.splice(0).map((node) => node.stop()))
 
+// У закрывающегося потока status ещё 'open', а send уже бросает исключение.
+function write (stream, bytes) {
+  if (stream.writeStatus === 'writable') stream.send(bytes)
+}
+
 // onMessage(тип, send) вызывается на первое сообщение каждого потока.
 export const startFakeHost = (ip, onMessage) => listen(ip, (stream) => {
   stream.addEventListener('message', (event) => {
-    onMessage(event.data.subarray()[4], (bytes) => stream.send(bytes))
+    onMessage(event.data.subarray()[4], (bytes) => write(stream, bytes))
   }, { once: true })
 })
 
@@ -119,9 +124,7 @@ export async function startScriptedHost (ip, { old = false } = {}) {
   const handle = async (stream) => {
     const deframer = new Deframer()
     let me
-    const send = (bytes) => {
-      if (stream.status === 'open') stream.send(bytes)
-    }
+    const send = (bytes) => write(stream, bytes)
     const close = () => stream.close().catch(() => {})
     // Первое сообщение потока: false — поток закончен.
     const hello = (body) => {
