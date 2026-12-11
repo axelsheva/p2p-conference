@@ -26265,10 +26265,11 @@ function parseLink(hash) {
 // src/net.js
 var DIAL_MS = 15e3;
 var REPLY_MS = 3e4;
+var BUFFERED_MAX = 192 * 1024;
 var node;
 async function openStream(addr) {
   node ??= createLibp2p({
-    transports: [webRTCDirect()],
+    transports: [webRTCDirect({ dataChannel: { maxBufferedAmount: BUFFERED_MAX } })],
     connectionGater: { denyDialMultiaddr: () => false },
     // Без пинга: каждый пинг — новый канал данных, а Узел закрывает соединение после 1024.
     connectionMonitor: { enabled: false }
@@ -26408,7 +26409,7 @@ async function encodeVideo(media, { preview, send, busy, quality, onError, scree
   return stop2;
 }
 var worklets = /* @__PURE__ */ new WeakMap();
-async function startMicrophone({ context, deviceId, send, onError }) {
+async function startMicrophone({ context, deviceId, send, busy, onError }) {
   const media = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, ...deviceId ? { deviceId: { exact: deviceId } } : {} }
   });
@@ -26444,7 +26445,7 @@ async function startMicrophone({ context, deviceId, send, onError }) {
     await worklets.get(context);
     tap = new AudioWorkletNode(context, "tap");
     tap.port.onmessage = ({ data }) => {
-      if (encoder.state !== "configured") return;
+      if (encoder.state !== "configured" || busy()) return;
       const at = Date.now() - 20;
       captured.push(at);
       const samples = new AudioData({
@@ -26915,6 +26916,7 @@ function room({ host, id, key }) {
     context: audio(),
     deviceId: devices.microphone,
     send,
+    busy: capture.busy,
     onError: (e) => {
       stopped();
       fail(`Микрофон остановлен: ${reason(e)}`);

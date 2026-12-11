@@ -1,7 +1,7 @@
 // Декодер видео страницы: кадр VP8 чужого Спикера с негодным заголовком не доходит до VideoDecoder (p2p F-78).
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test } from 'node:test'
-import { RemoteSpeaker, vp8Fits } from '../src/media.js'
+import { RemoteSpeaker, startMicrophone, vp8Fits } from '../src/media.js'
 
 // Ключевой кадр: тег (бит 0 = 0), код 9d 01 2a, ширина и высота little-endian.
 const key = (width, height, { code = [0x9d, 0x01, 0x2a], extra = 4 } = {}) =>
@@ -59,4 +59,37 @@ describe('кадр VP8 чужого Спикера', () => {
     send(false, key(16383, 16383))
     assert.equal(decoded.length, 0)
   })
+})
+
+// Пока потоку нужен drain, звук не копится: иначе после долгого провала сети накопленное
+// превышает запас Хоста, и он закрывает поток Спикера (p2p-g1k).
+test('пока сеть не успевает, микрофон не отправляет звук, потом отправляет снова', async () => {
+  let tap
+  const device = { connect: noop, disconnect: noop }
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop: noop }] }) } } })
+  globalThis.AudioEncoder = class {
+    state = 'configured'
+    constructor ({ output }) { this.output = output }
+    configure () {}
+    encode () { this.output({ byteLength: 1, copyTo: noop }) }
+    close () {}
+  }
+  globalThis.AudioData = class { close () {} }
+  globalThis.AudioWorkletNode = class { port = {}; connect () {}; disconnect () {}; constructor () { tap = this } }
+  const context = { sampleRate: 48_000, audioWorklet: { addModule: async () => {} }, createMediaStreamSource: () => device }
+  let busy = false
+  let sent = 0
+  const stop = await startMicrophone({ context, send: () => sent++, busy: () => busy, onError: assert.fail })
+  const capture = () => tap.port.onmessage({ data: new Float32Array(960) })
+
+  capture()
+  assert.equal(sent, 1)
+  busy = true
+  capture()
+  capture()
+  assert.equal(sent, 1)
+  busy = false
+  capture()
+  assert.equal(sent, 2)
+  stop()
 })

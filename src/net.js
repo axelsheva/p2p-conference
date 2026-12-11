@@ -7,13 +7,17 @@ import { Deframer, PROTOCOL, parseMessage } from './protocol.js'
 const DIAL_MS = 15_000
 // Входной Узел ищет Хосты в DHT до 20 с.
 const REPLY_MS = 30_000
+// Столько байтов в канале данных, и потоку нужен drain: страница не берёт новые кадры и звук.
+// С 2 МиБ по умолчанию накопленный звук превышал запас Хоста в 2000 сообщений; 192 КиБ — около
+// 1600 сообщений звука и больше ключевого кадра 720p (p2p ADR 0005, p2p-g1k).
+const BUFFERED_MAX = 192 * 1024
 
 let node
 
 export async function openStream (addr) {
   // Адреса в локальной сети разрешены: ссылку или адрес даёт сам пользователь.
   node ??= createLibp2p({
-    transports: [webRTCDirect()],
+    transports: [webRTCDirect({ dataChannel: { maxBufferedAmount: BUFFERED_MAX } })],
     connectionGater: { denyDialMultiaddr: () => false },
     // Без пинга: каждый пинг — новый канал данных, а Узел закрывает соединение после 1024.
     connectionMonitor: { enabled: false }

@@ -33,7 +33,7 @@ export function fit (width, height, { long, short }) {
   return { width: even(width), height: even(height) }
 }
 
-// send(kind, key, captureMs, bytes, screen); busy() — сеть не успевает, кадр пропускается.
+// send(kind, key, captureMs, bytes, screen); busy() — сеть не успевает, кадр и кусок звука пропускаются.
 // quality() читается на каждом кадре: смена качества не перезапускает захват.
 export const startCamera = async ({ deviceId, ...options }) => encodeVideo(await navigator.mediaDevices.getUserMedia({
   video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }
@@ -129,7 +129,7 @@ async function encodeVideo (media, { preview, send, busy, quality, onError, scre
 
 const worklets = new WeakMap()
 
-export async function startMicrophone ({ context, deviceId, send, onError }) {
+export async function startMicrophone ({ context, deviceId, send, busy, onError }) {
   const media = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }
   })
@@ -161,7 +161,7 @@ export async function startMicrophone ({ context, deviceId, send, onError }) {
     await worklets.get(context)
     tap = new AudioWorkletNode(context, 'tap')
     tap.port.onmessage = ({ data }) => {
-      if (encoder.state !== 'configured') return
+      if (encoder.state !== 'configured' || busy()) return
       const at = Date.now() - 20
       captured.push(at)
       const samples = new AudioData({

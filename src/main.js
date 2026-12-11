@@ -232,6 +232,7 @@ function room ({ host, id, key }) {
       context: audio(),
       deviceId: devices.microphone,
       send,
+      busy: capture.busy,
       onError: (e) => {
         stopped()
         fail(`Микрофон остановлен: ${reason(e)}`)
