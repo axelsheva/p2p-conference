@@ -21,7 +21,10 @@ const listening = []
 async function listen (ip, handle) {
   const node = await createLibp2p({
     addresses: { listen: [`/ip4/${ip}/udp/0/webrtc-direct`] },
-    transports: [webRTCDirect()]
+    transports: [webRTCDirect()],
+    // Без пинга, как у страницы: на нагруженной машине пинг не укладывается в срок, и Узел
+    // рвёт соединение посреди теста (p2p-vc6).
+    connectionMonitor: { enabled: false }
   })
   await node.handle(PROTOCOL, handle)
   listening.push(node)

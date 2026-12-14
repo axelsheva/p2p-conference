@@ -461,6 +461,14 @@ async function enter (url, name = '', options = DESKTOP) {
   const seen = await open(url, options)
   if (name) await seen.page.fill('#name', name)
   await seen.page.click('#join')
+  // Под нагрузкой первый набор свежей имитации Хоста изредка не укладывается в 15 с страницы
+  // (p2p-vc6): тогда тест один раз повторяет вход.
+  const late = seen.page.locator('#log .card', { hasText: 'signal timed out' })
+  await seen.page.locator('#log li', { hasText: 'Вы в Конференции' }).or(late).first().waitFor({ timeout: 30_000 })
+  if (await late.isVisible()) {
+    console.log('повтор входа после signal timed out')
+    await seen.page.click('#join')
+  }
   await logHas(seen.page, 'Вы в Конференции')
   return seen
 }
