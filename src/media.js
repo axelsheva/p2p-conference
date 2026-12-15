@@ -5,6 +5,7 @@ import { AUDIO_MAX, KIND_AUDIO, KIND_VIDEO, VIDEO_MAX } from './protocol.js'
 const KEY_FRAME_MS = 2000
 // Статичный экран не даёт новых кадров, поэтому он берётся по таймеру.
 const SCREEN_FRAME_MS = 100
+const CAMERA_HIDDEN_FRAME_MS = 33
 const AUDIO_BITRATE = 48_000
 // Качество отправки Спикера: длинная и короткая стороны кадра и битрейт.
 export const QUALITY = {
@@ -112,19 +113,25 @@ async function encodeVideo (media, { preview, send, busy, quality, onError, scre
     }
     return true
   }
-  if (screen) {
-    ticker = new Worker('tick.js')
-    ticker.onmessage = tick
-    ticker.postMessage(SCREEN_FRAME_MS)
-    return stop
-  }
-  // shortcut: requestVideoFrameCallback стоит в скрытой вкладке, видео Спикера тогда замирает;
-  // MediaStreamTrackProcessor есть только в Chrome.
   const schedule = () => preview.requestVideoFrameCallback
     ? preview.requestVideoFrameCallback(() => tick() && schedule())
     : setTimeout(() => tick() && schedule(), 33)
-  schedule()
-  return stop
+  try {
+    // В скрытой вкладке requestVideoFrameCallback замирает. Камера берёт кадры по таймеру, как экран.
+    ticker = new Worker('tick.js')
+    ticker.onmessage = () => { if (screen || document.hidden) tick() }
+    ticker.onerror = () => {
+      if (stopped) return
+      stop()
+      onError(new Error('не работает таймер видео'))
+    }
+    ticker.postMessage(screen ? SCREEN_FRAME_MS : CAMERA_HIDDEN_FRAME_MS)
+    if (!screen) schedule()
+    return stop
+  } catch (e) {
+    stop()
+    throw e
+  }
 }
 
 const worklets = new WeakMap()

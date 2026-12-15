@@ -1,7 +1,7 @@
 // Декодер видео страницы: кадр VP8 чужого Спикера с негодным заголовком не доходит до VideoDecoder (p2p F-78).
 import assert from 'node:assert/strict'
 import { beforeEach, describe, test } from 'node:test'
-import { RemoteSpeaker, startMicrophone, vp8Fits } from '../src/media.js'
+import { RemoteSpeaker, startCamera, startMicrophone, vp8Fits } from '../src/media.js'
 
 // Ключевой кадр: тег (бит 0 = 0), код 9d 01 2a, ширина и высота little-endian.
 const key = (width, height, { code = [0x9d, 0x01, 0x2a], extra = 4 } = {}) =>
@@ -93,3 +93,62 @@ test('пока сеть не успевает, микрофон не отпра�
   assert.equal(sent, 2)
   stop()
 })
+
+// В скрытой вкладке requestVideoFrameCallback не срабатывает, и Зритель не получал видео (p2p-eho).
+test('в скрытой вкладке камера кодируется по таймеру, в видимой — только по кадрам видео', async () => {
+  let timer, frame
+  let encoded = 0
+  let terminated = false
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop: noop }] }) } } })
+  globalThis.Worker = class { constructor () { timer = this } postMessage () {} terminate () { terminated = true } }
+  globalThis.VideoEncoder = class { state = 'configured'; encodeQueueSize = 0; configure () {} encode () { encoded++ } close () {} }
+  globalThis.VideoFrame = class { close () {} }
+  const preview = { videoWidth: 1280, videoHeight: 720, play: async () => {}, requestVideoFrameCallback: (f) => { frame = f } }
+  const stop = await startCamera({ preview, send: noop, busy: () => false, quality: () => '720p', onError: assert.fail })
+
+  assert.ok(timer, 'камера не завела таймер')
+  document.hidden = true
+  timer.onmessage({})
+  assert.equal(encoded, 1)
+  document.hidden = false
+  timer.onmessage({})
+  assert.equal(encoded, 1)
+  frame()
+  assert.equal(encoded, 2)
+  stop()
+  assert.ok(terminated, 'таймер не остановлен')
+})
+
+for (const failure of ['constructor', 'postMessage', 'error']) {
+  test(`при отказе Worker.${failure} камера и кодер выключаются`, async () => {
+    const stopped = []
+    const track = { stop: () => stopped.push('track') }
+    const getUserMedia = async () => ({ getTracks: () => [track] })
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia } } })
+    globalThis.VideoEncoder = class { close () { stopped.push('encoder') } }
+    const denied = new Error('таймер недоступен')
+    let timer
+    globalThis.Worker = class {
+      constructor () {
+        if (failure === 'constructor') throw denied
+        timer = this
+      }
+      postMessage () { if (failure === 'postMessage') throw denied }
+      terminate () { stopped.push('timer') }
+    }
+    const preview = { play: async () => {}, requestVideoFrameCallback: noop }
+    if (failure === 'error') {
+      const errors = []
+      await startCamera({ preview, onError: (e) => errors.push(e) })
+      timer.onerror()
+      timer.onerror()
+      assert.equal(errors.length, 1)
+      assert.match(errors[0].message, /таймер/)
+    } else {
+      await assert.rejects(startCamera({ preview, onError: assert.fail }), (e) => e === denied)
+    }
+    assert.deepEqual(stopped, failure === 'constructor' ? ['track', 'encoder'] : ['timer', 'track', 'encoder'])
+    assert.equal(preview.srcObject, null)
+    assert.equal(preview.hidden, true)
+  })
+}

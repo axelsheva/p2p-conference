@@ -26305,6 +26305,7 @@ async function request(addr, message2) {
 // src/media.js
 var KEY_FRAME_MS = 2e3;
 var SCREEN_FRAME_MS = 100;
+var CAMERA_HIDDEN_FRAME_MS = 33;
 var AUDIO_BITRATE = 48e3;
 var QUALITY = {
   "720p": { long: 1280, short: 720, bitrate: 25e5 },
@@ -26398,15 +26399,24 @@ async function encodeVideo(media, { preview, send, busy, quality, onError, scree
     }
     return true;
   };
-  if (screen) {
-    ticker = new Worker("tick.js");
-    ticker.onmessage = tick;
-    ticker.postMessage(SCREEN_FRAME_MS);
-    return stop2;
-  }
   const schedule = () => preview.requestVideoFrameCallback ? preview.requestVideoFrameCallback(() => tick() && schedule()) : setTimeout(() => tick() && schedule(), 33);
-  schedule();
-  return stop2;
+  try {
+    ticker = new Worker("tick.js");
+    ticker.onmessage = () => {
+      if (screen || document.hidden) tick();
+    };
+    ticker.onerror = () => {
+      if (stopped) return;
+      stop2();
+      onError(new Error("не работает таймер видео"));
+    };
+    ticker.postMessage(screen ? SCREEN_FRAME_MS : CAMERA_HIDDEN_FRAME_MS);
+    if (!screen) schedule();
+    return stop2;
+  } catch (e) {
+    stop2();
+    throw e;
+  }
 }
 var worklets = /* @__PURE__ */ new WeakMap();
 async function startMicrophone({ context, deviceId, send, busy, onError }) {
